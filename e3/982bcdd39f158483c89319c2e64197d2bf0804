@@ -1,0 +1,86 @@
+.agents/skills/speckit-agent-context-update/SKILL.md
+  h_bd00275aefc321 6,8-10
+.agents/skills/speckit-analyze/SKILL.md
+  h_bd00275aefc321 9,28,33,61,73,78,110-114,126-127,160-162,170-171,178,199-205,235,240
+.agents/skills/speckit-checklist/SKILL.md
+  h_bd00275aefc321 9,36-44,58,63,91,146,155,265,360,365
+.agents/skills/speckit-clarify/SKILL.md
+  h_bd00275aefc321 9,28,33,130,145-150,251,256,286
+.agents/skills/speckit-constitution/SKILL.md
+  h_bd00275aefc321 3,9,23-41,47,52,80-82,86-95,109,115-117,124,130,132,134,136,149,156,161
+.agents/skills/speckit-converge/SKILL.md
+  h_bd00275aefc321 8,28,33,100,153-158,253,260
+.agents/skills/speckit-critique-run/SKILL.md
+  h_bd00275aefc321 3,6,8-10,31,70,224
+.agents/skills/speckit-git-commit/SKILL.md
+  h_bd00275aefc321 6,8,10
+.agents/skills/speckit-git-feature/SKILL.md
+  h_bd00275aefc321 3,6-8,13,15,23,25,27-30,32,34-35,37,39,41-43,45,47-49,52,54-57,60-65,67-69,74-75
+.agents/skills/speckit-git-initialize/SKILL.md
+  h_bd00275aefc321 6,8,10
+.agents/skills/speckit-git-remote/SKILL.md
+  h_bd00275aefc321 6,8,10
+.agents/skills/speckit-git-validate/SKILL.md
+  h_bd00275aefc321 6,8,10
+.agents/skills/speckit-implement/SKILL.md
+  h_bd00275aefc321 9,28,33,53,64-66,70-71,75-79,83-84,86-88,93,158,193,198
+.agents/skills/speckit-opsmill-auto/SKILL.md
+  h_bd00275aefc321 3,6,8-10
+.agents/skills/speckit-opsmill-extract/SKILL.md
+  h_bd00275aefc321 3,6,8-10
+.agents/skills/speckit-opsmill-implement/SKILL.md
+  h_bd00275aefc321 3,6,8-10
+.agents/skills/speckit-opsmill-prep/SKILL.md
+  h_bd00275aefc321 3,6,8-10
+.agents/skills/speckit-opsmill-retrospect/SKILL.md
+  h_bd00275aefc321 3,6,8-10,123
+.agents/skills/speckit-opsmill-summary/SKILL.md
+  h_bd00275aefc321 3,6,8-10,62
+.agents/skills/speckit-plan/SKILL.md
+  h_bd00275aefc321 9,28,33,61,80,85,110,159,163
+.agents/skills/speckit-specify/SKILL.md
+  h_bd00275aefc321 9,28,33,98,100,116,145,147,153,157,159,164,166,175,177,182,184,209,211,213,215,222,246,251
+.agents/skills/speckit-tasks/SKILL.md
+  h_bd00275aefc321 9,28,33,53,61,72,79,81,101,106,141,165,200-203
+.specify/.gitignore
+  h_bd00275aefc321 1-14
+.specify/extensions/.registry
+  h_bd00275aefc321 140
+.specify/init-options.json
+  h_bd00275aefc321 8-9
+.specify/integration.json
+  h_bd00275aefc321 2
+.specify/integrations/claude.manifest.json
+  h_bd00275aefc321 3-4,6-14
+.specify/integrations/speckit.manifest.json
+  h_bd00275aefc321 3,6-9,11,14-18
+.specify/scripts/bash/check-prerequisites.sh
+  h_bd00275aefc321 12,16,28,32,34-35,39-41,51-58,67,71,77,80,83,88,92,99-106,151-163,190-199,209-220,228-233,239,245
+.specify/scripts/bash/common.sh
+  h_bd00275aefc321 100-106,112-113,115,118-119,164-179,196-200,217-225,254,257-264,269,274-276,292,295-296,300-349,408-511,522-523,532-537,542-543,545,548-557,567-568,578-579,588-589,597-603,605,607,631-632,636-640,645-649,652-653,659-667,669,672-681,686-716,721,723,725-763,765-768,770-784,786-795,797-813,815-816,818-824,826,832-839,841,845-848,850,855,858-859,874-877,882-885,901-902,907-910,918-921,925-935,937-944,948,950-961,963,965
+.specify/scripts/bash/create-new-feature.sh
+  h_bd00275aefc321 11,52-54,67,91-92,98-111,116,124-128,133,137-147,149-216,219-269,288,291-296,302-305,307-310,315,320,346-349,361-371,375-378,384-411,416-418,420-421,437-452,455-457,464-468,471-472,502-503
+.specify/scripts/bash/markdown_sections.py
+  h_bd00275aefc321 1-113,115-230
+.specify/scripts/bash/resolve-template.sh
+  h_bd00275aefc321 5-7,9,15,18-28,32-34,37-42,45-50,52-53,56
+.specify/scripts/bash/setup-plan.sh
+  h_bd00275aefc321 10-11,13,17,19-21,46-54,61-63,65-67,77,79,81,86-87
+.specify/scripts/bash/setup-tasks.sh
+  h_bd00275aefc321 54-56,74-75,83-84
+.specify/templates/checklist-template.md
+  h_bd00275aefc321 7-9,11,14,20,39-42
+.specify/templates/plan-template.md
+  h_bd00275aefc321 7
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "e3982bcdd39f158483c89319c2e64197d2bf0804",
+  "prompts": {},
+  "humans": {
+    "h_bd00275aefc321": {
+      "author": "Pol Michel <polmichel29@gmail.com>"
+    }
+  }
+}
