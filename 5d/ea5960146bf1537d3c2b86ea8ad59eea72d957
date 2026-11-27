@@ -1,0 +1,23 @@
+.claude/settings.json
+  s_9d3fc8f6e8226c::t_c2d4061b100a60 8,13-16
+.gitignore
+  s_9d3fc8f6e8226c::t_c2d4061b100a60 40-44
+.codex/hooks.json
+  s_9d3fc8f6e8226c::t_c2d4061b100a60 1-15
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "5dea5960146bf1537d3c2b86ea8ad59eea72d957",
+  "prompts": {},
+  "sessions": {
+    "s_9d3fc8f6e8226c": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a21824-4e38-7043-ac51-19d7ee7e0948",
+        "model": "gpt-6-luna"
+      },
+      "human_author": "Pol Michel <polmichel29@gmail.com>"
+    }
+  }
+}
