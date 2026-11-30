@@ -3,8 +3,11 @@ name: speckit-agent-context-update
 description: Refresh the managed Spec Kit section in coding agent context file(s)
 compatibility: Requires spec-kit project structure with .specify/ directory
 metadata:
-  author: github-spec-kit
+  author: spec-kit-core
   source: agent-context:commands/speckit.agent-context.update.md
+  version: 1.0.0
+user-invocable: true
+disable-model-invocation: false
 ---
 
 # Update Coding Agent Context
