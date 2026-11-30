@@ -1,12 +1,13 @@
 ---
 name: speckit-opsmill-auto
-description: Run the full speckit workflow end-to-end — specify, plan, critique, tasks,
-  implement, review — making all decisions autonomously. Stops before extract; run
-  that manually.
+description: Run the full speckit workflow end-to-end — specify, plan, critique, tasks, implement, review — making all decisions autonomously. Stops before extract; run that manually.
 compatibility: Requires spec-kit project structure with .specify/ directory
 metadata:
-  author: github-spec-kit
+  author: opsmill
   source: opsmill:commands/auto.md
+  version: 1.1.0
+user-invocable: true
+disable-model-invocation: false
 ---
 
 ## User Input

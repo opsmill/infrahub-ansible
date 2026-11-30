@@ -1,11 +1,13 @@
 ---
 name: speckit-opsmill-extract
-description: Extract knowledge, guidelines, and ADRs from one or more completed spec
-  directories into the project documentation system.
+description: Extract knowledge, guidelines, and ADRs from one or more completed spec directories into the project documentation system.
 compatibility: Requires spec-kit project structure with .specify/ directory
 metadata:
-  author: github-spec-kit
+  author: opsmill
   source: opsmill:commands/extract.md
+  version: 1.1.0
+user-invocable: true
+disable-model-invocation: false
 ---
 
 ## User Input

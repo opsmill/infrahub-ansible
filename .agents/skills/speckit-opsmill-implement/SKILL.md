@@ -1,11 +1,13 @@
 ---
 name: speckit-opsmill-implement
-description: Run the speckit implementation phase chunk-by-chunk in clean-context
-  subagents, then review, then produce a final report. Picks up from an existing tasks.md.
+description: Run the speckit implementation phase chunk-by-chunk in clean-context subagents, then review, then produce a final report. Picks up from an existing tasks.md.
 compatibility: Requires spec-kit project structure with .specify/ directory
 metadata:
-  author: github-spec-kit
+  author: opsmill
   source: opsmill:commands/implement.md
+  version: 1.1.0
+user-invocable: true
+disable-model-invocation: false
 ---
 
 ## User Input

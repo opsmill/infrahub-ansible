@@ -1,11 +1,13 @@
 ---
 name: speckit-opsmill-prep
-description: Run the speckit preparation phases end-to-end — specify, plan, critique,
-  tasks — making all decisions autonomously. Stops before implementation.
+description: Run the speckit preparation phases end-to-end — specify, plan, critique, tasks — making all decisions autonomously. Stops before implementation.
 compatibility: Requires spec-kit project structure with .specify/ directory
 metadata:
-  author: github-spec-kit
+  author: opsmill
   source: opsmill:commands/prep.md
+  version: 1.1.0
+user-invocable: true
+disable-model-invocation: false
 ---
 
 ## User Input

@@ -1,12 +1,13 @@
 ---
 name: speckit-opsmill-summary
-description: Produce a flow-level summary of the current Claude Code session — executive
-  summary, chronological timeline, and outcomes — written into the active feature
-  directory next to spec.md / plan.md.
+description: Produce a flow-level summary of the current Claude Code session — executive summary, chronological timeline, and outcomes — written into the active feature directory next to spec.md / plan.md.
 compatibility: Requires spec-kit project structure with .specify/ directory
 metadata:
-  author: github-spec-kit
+  author: opsmill
   source: opsmill:commands/summary.md
+  version: 1.1.0
+user-invocable: true
+disable-model-invocation: false
 ---
 
 ## User Input
@@ -58,7 +59,7 @@ previously generated session files when composing the new one.
 
 ## Outline
 
-1. Run `.specify/scripts/bash/check-prerequisites.sh --json --paths-only` from repo root and parse `FEATURE_DIR` from the JSON
+1. Run `.specify/extensions/opsmill/scripts/bash/check-prerequisites.sh --json --paths-only` from repo root and parse `FEATURE_DIR` from the JSON
    output. All paths must be absolute.
 
    - If `FEATURE_DIR` is missing, empty, or the resolved directory does
