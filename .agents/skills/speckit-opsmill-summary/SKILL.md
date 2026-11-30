@@ -5,7 +5,7 @@ compatibility: Requires spec-kit project structure with .specify/ directory
 metadata:
   author: opsmill
   source: opsmill:commands/summary.md
-  version: 1.1.0
+  version: 1.5.1
 user-invocable: true
 disable-model-invocation: false
 ---
@@ -59,7 +59,7 @@ previously generated session files when composing the new one.
 
 ## Outline
 
-1. Run `.specify/extensions/opsmill/scripts/bash/check-prerequisites.sh --json --paths-only` from repo root and parse `FEATURE_DIR` from the JSON
+1. Run `.specify/scripts/bash/check-prerequisites.sh --json --paths-only` from repo root and parse `FEATURE_DIR` from the JSON
    output. All paths must be absolute.
 
    - If `FEATURE_DIR` is missing, empty, or the resolved directory does
