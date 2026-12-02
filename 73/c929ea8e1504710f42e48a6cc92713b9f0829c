@@ -1,0 +1,34 @@
+CLAUDE.md
+  s_d07ee3d9fe6db3::t_98beacecdd2907 17
+dev/constitution.md
+  s_d07ee3d9fe6db3::t_98beacecdd2907 80
+  s_dbb8b6639ede7b::t_5fa9afd38f0273 9
+tests/unit/plugins/module_utils/test_exception.py
+  s_d07ee3d9fe6db3::t_8ce184e68d61eb 31,35
+dev/adr/0006-wrapper-lets-sdk-errors-through.md
+  s_d07ee3d9fe6db3::t_e88a790a0a95c7 57-59
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "73c929ea8e1504710f42e48a6cc92713b9f0829c",
+  "prompts": {},
+  "sessions": {
+    "s_d07ee3d9fe6db3": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23665-eacf-7fe1-a9da-beef78208468",
+        "model": "gpt-6-sol"
+      },
+      "human_author": "Benoit Kohler <Kohler.benoit@bearchitek.com>"
+    },
+    "s_dbb8b6639ede7b": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23666-d38e-7781-9d4c-81fa6f40000f",
+        "model": "gpt-6-sol"
+      },
+      "human_author": "Benoit Kohler <Kohler.benoit@bearchitek.com>"
+    }
+  }
+}
