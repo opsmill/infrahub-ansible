@@ -1,0 +1,65 @@
+plugins/action/object_file_fetch.py
+  s_d07ee3d9fe6db3::t_2ab42c061346a5 17,23,86-95,107
+plugins/modules/object_file_fetch.py
+  s_d07ee3d9fe6db3::t_705ea99dfd9510 22
+tests/unit/plugins/modules/test_object_file_fetch.py
+  s_d07ee3d9fe6db3::t_f78b6fa1d53b92 64,96,110-111,115,120,122,125,127,143,151,153,156,173,198,242
+plugins/plugin_utils/errors.py
+  s_d07ee3d9fe6db3::t_e0991e2777b58d 1-17
+dev/adr/0003-sync-only-sdk.md
+  s_d07ee3d9fe6db3::t_705ea99dfd9510 23-25
+docs/docs/readme.mdx
+  s_d07ee3d9fe6db3::t_629fcb9b2a7d7e 5,34,36,39
+plugins/action/artifact_generate.py
+  s_d07ee3d9fe6db3::t_e0991e2777b58d 19,97
+changelog/+wrapper-error-mode.changed.md
+  s_d07ee3d9fe6db3::t_705ea99dfd9510 3,5,8
+plugins/module_utils/infrahub_utils.py
+  s_d07ee3d9fe6db3::t_e0991e2777b58d 15,1230,1707
+changelog/+wrapper-error-mode.removed.md
+  s_d07ee3d9fe6db3::t_705ea99dfd9510 1
+tests/unit/plugins/module_utils/test_query_processor_errors.py
+  s_d07ee3d9fe6db3::t_f78b6fa1d53b92 8,15,45,48
+plugins/action/query_graphql.py
+  s_d07ee3d9fe6db3::t_2ab42c061346a5 14,20,26,29
+plugins/action/artifact_fetch.py
+  s_d07ee3d9fe6db3::t_2ab42c061346a5 15,109-110
+  s_d07ee3d9fe6db3::t_e0991e2777b58d 20,111
+plugins/module_utils/exception.py
+  s_d07ee3d9fe6db3::t_e0991e2777b58d 11,43-44,46-48,51-54
+  s_d07ee3d9fe6db3::t_a7f8d3c64ea686 45
+  s_d07ee3d9fe6db3::t_2ab42c061346a5 37-41
+tests/unit/plugins/module_utils/test_exception.py
+  s_d07ee3d9fe6db3::t_1e7d1532393aca 78-92
+  s_d07ee3d9fe6db3::t_b0434f5760c945 14-18
+  s_d07ee3d9fe6db3::t_6677029ea52986 93-94
+plugins/modules/node.py
+  s_d07ee3d9fe6db3::t_705ea99dfd9510 19
+plugins/lookup/lookup.py
+  s_d07ee3d9fe6db3::t_2ab42c061346a5 102,108,183-184
+tests/unit/plugins/test_failure_matrix.py
+  s_d07ee3d9fe6db3::t_1e7d1532393aca 47-48,365-366,370-378,399-403,412-421,478-489
+  s_d07ee3d9fe6db3::t_b0434f5760c945 367-369,404-411
+  s_d07ee3d9fe6db3::t_cdfce1b9fc4552 677-692
+  s_d07ee3d9fe6db3::t_f78b6fa1d53b92 40,287,674
+  s_d07ee3d9fe6db3::t_a326247c91cb58 490-491,675-676
+README.md
+  s_d07ee3d9fe6db3::t_705ea99dfd9510 20
+  s_d07ee3d9fe6db3::t_e67e865cb5f353 32-37,39-40
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "7f90a8d1396741f1bae21dccbc5beb3d53db856c",
+  "prompts": {},
+  "sessions": {
+    "s_d07ee3d9fe6db3": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23665-eacf-7fe1-a9da-beef78208468",
+        "model": "gpt-6-sol"
+      },
+      "human_author": "Benoit Kohler <Kohler.benoit@bearchitek.com>"
+    }
+  }
+}
