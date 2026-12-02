@@ -124,7 +124,7 @@ class CapturedDisplay:
 
     @property
     def output(self) -> str:
-        return "\n".join(text for _, text in self.lines)
+        return "\n".join(line[1] for line in self.lines)
 
 
 @pytest.fixture
@@ -185,7 +185,7 @@ def test_captured_display_records_every_level(captured_display):
     display.warning("warned")
     display.vvv("verbose detail")
     display.error("failed")
-    assert [method for method, _ in captured_display.lines] == ["warning", "vvv", "error"]
+    assert [line[0] for line in captured_display.lines] == ["warning", "vvv", "error"]
     assert "verbose detail" in captured_display.output
 
 
@@ -869,7 +869,7 @@ def test_node_schema_lookup_failure_is_not_caught(failure):
     with pytest.raises(expected_type) as excinfo:
         NodeModule(module=module, client=_module_wrapper(seed_schemas=False)).run()
 
-    assert type(excinfo.value) is expected_type
+    assert excinfo.value.__class__ is expected_type
     assert str(excinfo.value)
     assert FAKE_TOKEN not in str(excinfo.value)
     module.fail_json.assert_not_called()
