@@ -525,6 +525,7 @@ def test_a_raised_schema_lookup_records_its_description(mocker):
     fetched = processor._fetch_host_nodes(nodes={"KindA": {}}, prefetch_relationships=True)
 
     assert fetched.failures == {"KindA": describe_error(refused)}
+    assert fetched.failure_warnings == [f"Failed to fetch schema for kind 'KindA': {describe_error(refused)}"]
     wrapper.fetch_nodes.assert_not_called()
 
 

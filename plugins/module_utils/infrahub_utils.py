@@ -919,11 +919,11 @@ if HAS_INFRAHUBCLIENT:
         # show each cause twice.
         failure_warnings: list[str] = field(default_factory=list)
 
-        def record_failure(self, kind: str, exc: BaseException) -> None:
-            """Record a kind whose schema lookup or query raised, with the error's type and text."""
+        def record_failure(self, kind: str, exc: BaseException, operation: str) -> None:
+            """Record a failed operation on an inventory kind with the error's type and text."""
             description = describe_error(exc)
             self.failures[kind] = description
-            self.failure_warnings.append(f"Failed to fetch_nodes for kind '{kind}': {description}")
+            self.failure_warnings.append(f"Failed to {operation} for kind '{kind}': {description}")
 
     class InfrahubNodesProcessor(InfrahubBaseProcessor):
         @staticmethod
@@ -1219,7 +1219,7 @@ if HAS_INFRAHUBCLIENT:
                 try:
                     node_schema = self.wrapper.fetch_single_schema(kind=node_kind, raise_when_missing=False)
                 except Exception as exc:
-                    fetched.record_failure(node_kind, exc)
+                    fetched.record_failure(node_kind, exc, operation="fetch schema")
                     continue
                 if node_schema is None:
                     # An unknown kind -- a typo, or a kind that does not exist on this
@@ -1255,7 +1255,7 @@ if HAS_INFRAHUBCLIENT:
                         order=order,
                     )
                 except Exception as exc:
-                    fetched.record_failure(node_kind, exc)
+                    fetched.record_failure(node_kind, exc, operation="fetch_nodes")
                     continue
 
                 if not nodes_from_kind:
