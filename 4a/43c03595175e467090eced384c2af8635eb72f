@@ -1,0 +1,19 @@
+dev/guides/creating-a-module.md
+  s_d07ee3d9fe6db3::t_86341d825eab88 188-189
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "4a43c03595175e467090eced384c2af8635eb72f",
+  "prompts": {},
+  "sessions": {
+    "s_d07ee3d9fe6db3": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23665-eacf-7fe1-a9da-beef78208468",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "Benoit Kohler <Kohler.benoit@bearchitek.com>"
+    }
+  }
+}
