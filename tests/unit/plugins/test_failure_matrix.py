@@ -315,6 +315,18 @@ def test_lookup_failure_names_the_cause(failure, captured_display):
     assert_reported_once(str(excinfo.value), captured_display.output, cause)
 
 
+def test_lookup_wrapper_error_is_named(captured_display):
+    """An error outside the query processor, here from the wrapper constructor, is named with its type."""
+    with (
+        patch.object(iu.InfrahubclientWrapper, "__init__", side_effect=ValueError("bad wrapper argument")),
+        pytest.raises(AnsibleError) as excinfo,
+    ):
+        LookupModule().run(terms=[], query="query { nope }", api_endpoint=ADDRESS, token=FAKE_TOKEN, timeout=1)
+
+    assert str(excinfo.value) == "ValueError: bad wrapper argument"
+    assert_reported_once(str(excinfo.value), captured_display.output, "ValueError: bad wrapper argument")
+
+
 def test_query_graphql_failure_names_the_cause(failure, captured_display):
     with pytest.raises(AnsibleError) as excinfo:
         _run_action(query_graphql_action, {"query": "query { nope }"})
