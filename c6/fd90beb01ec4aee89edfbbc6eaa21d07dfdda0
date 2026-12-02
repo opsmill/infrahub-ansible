@@ -1,0 +1,21 @@
+dev/adr/0002-sdk-abstraction-wrapper.md
+  s_d07ee3d9fe6db3::t_bbc6e9483370a7 36-38
+specs/004-wrapper-error-mode/contracts/failure-messages.md
+  s_d07ee3d9fe6db3::t_bbc6e9483370a7 14
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "c6fd90beb01ec4aee89edfbbc6eaa21d07dfdda0",
+  "prompts": {},
+  "sessions": {
+    "s_d07ee3d9fe6db3": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23665-eacf-7fe1-a9da-beef78208468",
+        "model": "gpt-6-sol"
+      },
+      "human_author": "Benoit Kohler <Kohler.benoit@bearchitek.com>"
+    }
+  }
+}
