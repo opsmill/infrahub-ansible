@@ -1,0 +1,35 @@
+plugins/inventory/inventory.py
+  s_d07ee3d9fe6db3::t_56140d6e9b4546 201,564
+plugins/action/artifact_generate.py
+  s_d07ee3d9fe6db3::t_56140d6e9b4546 14
+plugins/action/artifact_fetch.py
+  s_d07ee3d9fe6db3::t_56140d6e9b4546 14
+plugins/lookup/lookup.py
+  s_d07ee3d9fe6db3::t_56140d6e9b4546 146
+plugins/action/object_file_fetch.py
+  s_d07ee3d9fe6db3::t_56140d6e9b4546 16
+tests/unit/plugins/test_failure_matrix.py
+  s_d07ee3d9fe6db3::t_56140d6e9b4546 352-354
+  s_d07ee3d9fe6db3::t_46e472a6da453e 29,343-351,355-356
+  s_d07ee3d9fe6db3::t_76e583bf6a9b84 357-358
+plugins/action/query_graphql.py
+  s_d07ee3d9fe6db3::t_56140d6e9b4546 13
+plugins/plugin_utils/errors.py
+  s_d07ee3d9fe6db3::t_56140d6e9b4546 13-15,17
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "edea7c2baa9a273dedc8de82b2ddeaf8955f92cf",
+  "prompts": {},
+  "sessions": {
+    "s_d07ee3d9fe6db3": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23665-eacf-7fe1-a9da-beef78208468",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "Benoit Kohler <Kohler.benoit@bearchitek.com>"
+    }
+  }
+}
