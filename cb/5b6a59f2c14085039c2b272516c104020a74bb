@@ -1,0 +1,34 @@
+specs/004-wrapper-error-mode/quickstart.md
+  s_cd182b381bfa08::t_4ba3ae077264c4 1-66
+specs/004-wrapper-error-mode/plan.md
+  s_cd182b381bfa08::t_44690dbd79368a 2,4,6-8,16-18,20,23,25,28,30,32,34,36,40,42-46,58-63,74-78,109-110,113,141,172
+  s_cd182b381bfa08::t_77439f2c8b28d1 1,3,5,9-15,19,21-22,24,26-27,29,31,33,35,37-39,41,47-57,64-73,79-108,111-112,114-140,142-171,173
+CLAUDE.md
+  s_cd182b381bfa08::t_7d7ec940dfe0c4 6
+specs/004-wrapper-error-mode/contracts/failure-messages.md
+  s_cd182b381bfa08::t_5f1e0e247c944a 1-41
+specs/004-wrapper-error-mode/research.md
+  s_cd182b381bfa08::t_2cb846a2f32b03 1-165
+specs/004-wrapper-error-mode/spec.md
+  s_cd182b381bfa08::t_40de9e763f50f6 121-123
+  s_cd182b381bfa08::t_e49b28c3962a36 184-185
+  s_cd182b381bfa08::t_2d08382860103d 179-181
+specs/004-wrapper-error-mode/data-model.md
+  s_cd182b381bfa08::t_bc9efcc986ff37 1-34
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "cb5b6a59f2c14085039c2b272516c104020a74bb",
+  "prompts": {},
+  "sessions": {
+    "s_cd182b381bfa08": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "750974b5-496b-4713-9e2e-0776d1e08e2b",
+        "model": "unknown"
+      },
+      "human_author": "Benoit Kohler <Kohler.benoit@bearchitek.com>"
+    }
+  }
+}
