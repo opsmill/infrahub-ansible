@@ -108,7 +108,7 @@ already absent again.
 
 ### Tests for User Story 3
 
-- [X] T026 [US3] Add module matrix tests to `tests/unit/plugins/test_failure_matrix.py`: for `NodeModule` and `BranchModule`, each failure type gives the same `fail_json` message as before the change (record the expected strings from the current code's `f"… due to {exc}"` templates); the uncaught `node` module calls (`node.py:39, 76, 85, 121`) raise the SDK error type with its text; `BranchModule` with `state: absent` on a missing branch (`BranchNotFoundError`) returns `changed: false`
+- [X] T026 [US3] Add module matrix tests to `tests/unit/plugins/test_failure_matrix.py`: for `NodeModule`, `BranchModule`, and `SchemaModule`, each failure type gives the same action-specific `fail_json` message as before the change; the uncaught `node` module calls raise the SDK error type with its text; `BranchModule` with `state: absent` on a missing branch (`BranchNotFoundError`) returns `changed: false`
 
 ### Implementation for User Story 3
 

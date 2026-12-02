@@ -39,6 +39,7 @@ from ansible_collections.opsmill.infrahub.plugins.module_utils import infrahub_u
 from ansible_collections.opsmill.infrahub.plugins.module_utils.branch import BranchModule
 from ansible_collections.opsmill.infrahub.plugins.module_utils.exception import QueryExecutionError, describe_error
 from ansible_collections.opsmill.infrahub.plugins.module_utils.node import NodeModule
+from ansible_collections.opsmill.infrahub.plugins.module_utils.schema import SchemaModule
 from infrahub_sdk import Config, InfrahubClientSync
 from infrahub_sdk.exceptions import (
     AuthenticationError,
@@ -726,7 +727,7 @@ def test_inventory_schema_lookup_failure_names_the_cause(tmp_path, failure, capt
     assert_reported_once(message, captured_display.output, message.removeprefix(prefix))
 
 
-# Matrix: the `node` and `branch` modules (FR-005).
+# Matrix: the `node`, `branch`, and `schema` modules (FR-005).
 #
 # The modules run with the real client wrapper against the mock Infrahub. `fail_json` and `exit_json` raise instead
 # of ending the process, so the test reads what the module reports. `_record_errors` keeps the error a wrapper method
@@ -815,6 +816,20 @@ def _assert_module_message(message: str, expected: str, error: BaseException) ->
     assert message == expected
     assert describe_error(error) not in message, "the module message names the error type"
     assert FAKE_TOKEN not in message
+
+
+@pytest.mark.parametrize("action", ["load", "check", "export"])
+def test_schema_module_failure_keeps_the_message(failure, action):
+    """The schema module keeps its action-specific text and unchanged failure result."""
+    error = _sdk_error(failure)
+    module = _ansible_module("present", action=action, schemas=[{"name": "Device", "namespace": "Testing"}])
+    wrapper = _module_wrapper()
+
+    with patch.object(wrapper.client.schema, action, side_effect=error), pytest.raises(ModuleFailedError) as excinfo:
+        SchemaModule(module=module, client=wrapper).run()
+
+    _assert_module_message(excinfo.value.result["msg"], f"Failed to {action} schema: {error}", error)
+    assert excinfo.value.result["changed"] is False
 
 
 def test_node_lookup_failure_keeps_the_message(failure):
