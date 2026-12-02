@@ -25,7 +25,7 @@ All paths are relative to the repository root
 
 **Purpose**: Move to SDK 1.24.0 and record the test baseline before any code changes.
 
-- [ ] T001 Record the test baseline: run `uv run pytest --collect-only -q tests/unit/plugins/module_utils/test_query_processor_errors.py tests/unit/plugins/module_utils/test_peers.py tests/unit/plugins/module_utils/test_fetch_and_process_resolution.py` and save the list of test ids to `specs/004-wrapper-error-mode/test-baseline.txt` (plan D8, critique E4)
+- [X] T001 Record the test baseline: run `uv run pytest --collect-only -q tests/unit/plugins/module_utils/test_query_processor_errors.py tests/unit/plugins/module_utils/test_peers.py tests/unit/plugins/module_utils/test_fetch_and_process_resolution.py` and save the list of test ids to `specs/004-wrapper-error-mode/test-baseline.txt` (plan D8, critique E4)
 - [ ] T002 Raise the SDK minimum: change `"infrahub-sdk[all]>=1.19.0,<2.0"` to `"infrahub-sdk[all]>=1.24.0,<2.0"` in `pyproject.toml`, then run `uv lock --upgrade-package infrahub-sdk` and `uv sync --group dev` so `uv.lock` resolves `infrahub-sdk` 1.24.0; confirm with `uv run python -c "import infrahub_sdk; print(infrahub_sdk.__version__)"`
 - [ ] T003 Run `uv run pytest tests/unit -q` on SDK 1.24.0 before any code change and record which tests fail in `specs/004-wrapper-error-mode/test-baseline.txt` (expected: tests that depend on the decorator's `GraphQLError` ordering; research R2)
 
