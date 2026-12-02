@@ -37,13 +37,15 @@ from ansible_collections.opsmill.infrahub.plugins.action import query_graphql as
 from ansible_collections.opsmill.infrahub.plugins.lookup.lookup import LookupModule
 from ansible_collections.opsmill.infrahub.plugins.module_utils import infrahub_utils as iu
 from ansible_collections.opsmill.infrahub.plugins.module_utils.branch import BranchModule
-from ansible_collections.opsmill.infrahub.plugins.module_utils.exception import describe_error
+from ansible_collections.opsmill.infrahub.plugins.module_utils.exception import QueryExecutionError, describe_error
 from ansible_collections.opsmill.infrahub.plugins.module_utils.node import NodeModule
 from infrahub_sdk import Config, InfrahubClientSync
 from infrahub_sdk.exceptions import (
     AuthenticationError,
     BranchNotFoundError,
     GraphQLError,
+    NodeNotFoundError,
+    SchemaNotFoundError,
     ServerNotReachableError,
     ServerNotResponsiveError,
 )
@@ -282,7 +284,7 @@ def _run_action(module: ModuleType, args: dict[str, Any]) -> dict[str, Any]:
 def _sdk_cause(error: BaseException) -> BaseException:
     """The first error in the `__cause__` chain that the SDK or httpx raised."""
     cause: BaseException | None = error
-    while cause is not None and type(cause) in {AnsibleError, Exception}:
+    while cause is not None and type(cause) in {AnsibleError, QueryExecutionError}:
         cause = cause.__cause__
     assert cause is not None, f"no SDK error is chained to {error!r}"
     return cause
@@ -360,6 +362,20 @@ def test_query_graphql_wrapper_error_is_named(captured_display):
     assert_reported_once(str(excinfo.value), captured_display.output, "ValueError: bad wrapper argument")
 
 
+@pytest.mark.parametrize("module", [query_graphql_action, object_file_fetch_action], ids=["query", "object_file"])
+def test_plain_exception_from_wrapper_keeps_its_type(module, captured_display):
+    args = (
+        {"query": "query { nope }"} if module is query_graphql_action else {"kind": FILE_KIND, "node_id": FILE_NODE_ID}
+    )
+    with (
+        patch.object(iu.InfrahubclientWrapper, "__init__", side_effect=Exception("wrapper failed")),
+        pytest.raises(AnsibleError) as excinfo,
+    ):
+        _run_action(module, args)
+    assert str(excinfo.value) == "Exception: wrapper failed"
+    assert_reported_once(str(excinfo.value), captured_display.output, "Exception: wrapper failed")
+
+
 def test_artifact_fetch_failure_names_the_cause(failure, captured_display):
     with pytest.raises(AnsibleError) as excinfo:
         _run_action(artifact_fetch_action, ARTIFACT_BY_NAME)
@@ -378,6 +394,29 @@ def test_artifact_fetch_absence_keeps_the_not_found_message(httpx_mock, captured
 
     assert result == {"failed": True, "msg": ARTIFACT_NOT_FOUND}
     assert_reported_once(result["msg"], captured_display.output, ARTIFACT_NOT_FOUND)
+
+
+@pytest.mark.parametrize(
+    "error",
+    [BranchNotFoundError(identifier="missing"), SchemaNotFoundError(identifier="UnknownKind")],
+    ids=["missing_branch", "unknown_kind"],
+)
+@pytest.mark.parametrize(
+    "module,args",
+    [
+        (artifact_fetch_action, ARTIFACT_BY_NAME),
+        (object_file_fetch_action, {"kind": FILE_KIND, "node_id": FILE_NODE_ID}),
+    ],
+    ids=["artifact", "object_file"],
+)
+def test_fetch_configuration_absence_names_error_type(module, args, error, captured_display):
+    with (
+        patch.object(iu.InfrahubclientWrapper, "fetch_single_node", side_effect=error),
+        pytest.raises(AnsibleError) as excinfo,
+    ):
+        _run_action(module, args)
+    assert str(excinfo.value) == describe_error(error)
+    assert_reported_once(str(excinfo.value), captured_display.output, describe_error(error))
 
 
 def test_artifact_generate_failure_names_the_cause(failure, captured_display):
@@ -434,6 +473,20 @@ def test_object_file_fetch_absence_says_not_found(httpx_mock, captured_display):
     not_found = f"{FILE_KIND} node (id={FILE_NODE_ID}) not found"
     assert str(excinfo.value) == not_found
     assert_reported_once(str(excinfo.value), captured_display.output, not_found)
+
+
+def test_object_file_fetch_download_404_does_not_call_node_missing(captured_display):
+    node = MagicMock()
+    missing_file = NodeNotFoundError(identifier={"id": [FILE_NODE_ID]}, node_type="CoreFileObject")
+    node.download_file.side_effect = missing_file
+    with (
+        patch.object(iu.InfrahubclientWrapper, "fetch_single_node", return_value=node),
+        pytest.raises(AnsibleError) as excinfo,
+    ):
+        _run_action(object_file_fetch_action, {"kind": FILE_KIND, "node_id": FILE_NODE_ID})
+    assert str(excinfo.value) == describe_error(missing_file)
+    assert "node (id=" not in str(excinfo.value)
+    assert_reported_once(str(excinfo.value), captured_display.output, describe_error(missing_file))
 
 
 # Matrix: what `artifact_fetch` returns for each answer of the storage endpoint (FR-007).
@@ -618,6 +671,25 @@ def test_inventory_kind_without_schema_says_no_schema_found(tmp_path, httpx_mock
         _run_inventory(tmp_path, [MISSING_KIND])
 
     assert str(excinfo.value) == f"No nodes could be fetched. Failures -- {MISSING_KIND}: no schema found"
+    assert _warnings(captured_display) == []
+
+
+def test_inventory_missing_schema_warns_once_when_other_kind_succeeds(tmp_path, httpx_mock, captured_display):
+    schema_root = {
+        "main": "failure-matrix",
+        "nodes": [node.model_dump(mode="json") for node in _inventory_schema_nodes().values()],
+        "generics": [],
+    }
+    httpx_mock.add_response(url=SCHEMA_URL, json=schema_root, is_reusable=True)
+    httpx_mock.add_response(
+        url=GRAPHQL_URL,
+        json={"data": {DEVICE_KIND: {"count": 1, "edges": [_node_edge(DEVICE_KIND, "device-1", "device-1")]}}},
+        is_reusable=True,
+    )
+
+    inventory = _run_inventory(tmp_path, [MISSING_KIND, DEVICE_KIND])
+
+    assert "device-1" in inventory.hosts
     assert _warnings(captured_display) == [f"No schema available for kind '{MISSING_KIND}', skipping it"]
 
 

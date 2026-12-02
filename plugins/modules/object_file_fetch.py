@@ -19,7 +19,7 @@ description:
     - Optionally saves the file to a local destination path.
     - Returns base64-encoded binary content and metadata regardless of I(dest).
 requirements:
-    - infrahub-sdk>=1.19.0
+    - infrahub-sdk>=1.24.0
     - "Infrahub server >= 1.8 (CoreFileObject support)"
 options:
     api_endpoint:

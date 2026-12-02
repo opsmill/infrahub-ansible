@@ -12,7 +12,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 from ansible.module_utils.basic import env_fallback
-from ansible_collections.opsmill.infrahub.plugins.module_utils.exception import describe_error
+from ansible_collections.opsmill.infrahub.plugins.module_utils.exception import QueryExecutionError, describe_error
 from ansible_collections.opsmill.infrahub.plugins.module_utils.metrics import RequestCounter, request_count
 from ansible_collections.opsmill.infrahub.plugins.module_utils.peers import PeerWarmer, RefillLedger
 from ansible_collections.opsmill.infrahub.plugins.module_utils.projection import NodeProjection
@@ -1226,11 +1226,8 @@ if HAS_INFRAHUBCLIENT:
                     # branch. Skip it the way a failed fetch is skipped: reading
                     # attribute_names off None would abort the whole inventory over one
                     # bad entry.
-                    self._handle_display(
-                        message=f"No schema available for kind '{node_kind}', skipping it",
-                        level="WARNING",
-                    )
                     fetched.failures[node_kind] = "no schema found"
+                    fetched.failure_warnings.append(f"No schema available for kind '{node_kind}', skipping it")
                     continue
                 fetched.schemas[node_kind] = node_schema
                 node_options = nodes.get(node_kind) or {}
@@ -1707,7 +1704,7 @@ if HAS_INFRAHUBCLIENT:
                 response = self.wrapper.execute_graphql(query=query_str, variables=variables)
             except Exception as exc:
                 # The lookup plugin and `query_graphql` show this message as it is, so it names the cause.
-                raise Exception(f"Failed to execute the GraphQL query: {describe_error(exc)}") from exc
+                raise QueryExecutionError(f"Failed to execute the GraphQL query: {describe_error(exc)}") from exc
 
             if any(key.endswith(("Create", "Update", "Delete")) for key in response):
                 # Handle mutation response

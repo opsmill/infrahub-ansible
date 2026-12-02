@@ -5,13 +5,14 @@
 
 The lookup plugin and ``query_graphql`` show this message to the playbook author as it is. The client wrapper lets
 every SDK error through, so a failed ``execute_graphql`` reaches the processor as an exception, and the processor
-raises ``Exception("Failed to execute the GraphQL query: <type>: <text>")`` chained to it.
+raises ``QueryExecutionError("Failed to execute the GraphQL query: <type>: <text>")`` chained to it.
 """
 
 from __future__ import annotations
 
 import pytest
 from ansible_collections.opsmill.infrahub.plugins.module_utils import infrahub_utils as iu
+from ansible_collections.opsmill.infrahub.plugins.module_utils.exception import QueryExecutionError, describe_error
 from infrahub_sdk.exceptions import GraphQLError, ServerNotResponsiveError
 
 QUERY = {"ZoneBNG": {"edges": {"node": {"name": {"value": None}}}}}
@@ -41,11 +42,10 @@ def test_failure_names_the_cause_and_chains_it(mocker, error):
     """The message is the fixed prefix and ``"<type>: <text>"`` of the SDK error, and the error is the cause."""
     processor = _processor(mocker, side_effect=error)
 
-    with pytest.raises(Exception) as excinfo:
+    with pytest.raises(QueryExecutionError) as excinfo:
         processor.fetch_and_process(query=QUERY)
 
-    assert type(excinfo.value) is Exception
-    assert str(excinfo.value) == f"Failed to execute the GraphQL query: {type(error).__name__}: {error}"
+    assert str(excinfo.value) == f"Failed to execute the GraphQL query: {describe_error(error)}"
     # The cause is chained, so `-vvv` and any traceback still reach the SDK error.
     assert excinfo.value.__cause__ is error
 

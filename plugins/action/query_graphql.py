@@ -11,25 +11,22 @@ from typing import Any
 from ansible.errors import AnsibleError
 from ansible.plugins.action import ActionBase
 from ansible.utils.display import Display
-from ansible_collections.opsmill.infrahub.plugins.module_utils.exception import describe_error
+from ansible_collections.opsmill.infrahub.plugins.module_utils.exception import QueryExecutionError
 from ansible_collections.opsmill.infrahub.plugins.module_utils.infrahub_utils import (
     HAS_INFRAHUBCLIENT,
     InfrahubclientWrapper,
     InfrahubQueryProcessor,
 )
+from ansible_collections.opsmill.infrahub.plugins.plugin_utils.errors import ansible_error
 
 
 def _task_error(exp: Exception) -> AnsibleError:
     """Return the error the task fails with when querying Infrahub raised `exp`.
 
-    The query processor raises a bare `Exception` whose text already names the cause. Any other error, for example
+    The query processor raises `QueryExecutionError` whose text already names the cause. Any other error, for example
     from the client wrapper, is named with its type.
     """
-    # An exact class check, not isinstance: every error is an Exception, but only the processor's bare one is reused.
-    error = AnsibleError(str(exp) if exp.__class__ is Exception else describe_error(exp))
-    # The message already names the cause; without this, Ansible appends the cause's text a second time.
-    error._include_cause_message = False
-    return error
+    return ansible_error(exp, str(exp)) if isinstance(exp, QueryExecutionError) else ansible_error(exp)
 
 
 class ActionModule(ActionBase):

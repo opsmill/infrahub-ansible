@@ -11,7 +11,11 @@ from unittest.mock import MagicMock
 import httpx
 import pytest
 from ansible_collections.opsmill.infrahub.plugins.module_utils import infrahub_utils as iu
-from ansible_collections.opsmill.infrahub.plugins.module_utils.exception import describe_error, is_absence
+from ansible_collections.opsmill.infrahub.plugins.module_utils.exception import (
+    describe_error,
+    is_absence,
+    is_node_absence,
+)
 from infrahub_sdk import Config, InfrahubClientSync
 from infrahub_sdk.exceptions import (
     AuthenticationError,
@@ -69,6 +73,23 @@ def test_describe_error_names_type_and_text():
 def test_describe_error_type_alone_when_text_empty():
     assert describe_error(GraphQLError(errors=[], message="")) == "GraphQLError"
     assert describe_error(ValueError()) == "ValueError"
+
+
+def test_describe_error_omits_graphql_query_and_flattens_messages():
+    exc = GraphQLError(
+        errors=[{"message": "bad\n field"}, {"message": "another\tproblem"}],
+        query="query { secretToken }",
+    )
+    assert describe_error(exc) == "GraphQLError: bad field; another problem"
+    assert "secretToken" not in describe_error(exc)
+    assert describe_error(RuntimeError("first\nsecond")) == "RuntimeError: first second"
+
+
+def test_node_absence_excludes_other_not_found_errors():
+    assert is_node_absence(NodeNotFoundError(identifier={"id": ["abc"]}, node_type="BuiltinTag"))
+    assert not is_node_absence(NodeInvalidError(identifier={"id": ["abc"]}, node_type="BuiltinTag"))
+    assert not is_node_absence(BranchNotFoundError(identifier="missing"))
+    assert not is_node_absence(SchemaNotFoundError(identifier="MissingKind"))
 
 
 def _wrapper_with_display():

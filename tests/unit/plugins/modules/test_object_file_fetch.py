@@ -61,6 +61,7 @@ def make_mock_node(
     node.file_size.value = file_size
     node.checksum.value = checksum
     node.is_file_object.return_value = is_file
+    node.download_file.return_value = FILE_CONTENT
     return node
 
 
@@ -92,7 +93,7 @@ class TestFetchByNodeId:
         node = make_mock_node()
         mock_client = MockClient.return_value
         mock_client.fetch_single_schema.return_value = make_mock_schema()
-        mock_client.fetch_file_object.return_value = (node, FILE_CONTENT)
+        mock_client.fetch_single_node.return_value = node
 
         action = make_action_module()
         result = action.run()
@@ -106,22 +107,24 @@ class TestFetchByNodeId:
 
     @patch("ansible_collections.opsmill.infrahub.plugins.action.object_file_fetch.InfrahubclientWrapper")
     @patch("ansible.plugins.action.ActionBase.run", return_value={})
-    def test_fetch_by_node_id_calls_fetch_file_object(self, mock_super_run, MockClient):
-        """Fetching by node_id calls fetch_file_object with the right args."""
+    def test_fetch_by_node_id_calls_node_lookup_then_download(self, mock_super_run, MockClient):
+        """Fetching by node_id looks up the node before downloading its file."""
         node = make_mock_node()
         mock_client = MockClient.return_value
         mock_client.fetch_single_schema.return_value = make_mock_schema()
-        mock_client.fetch_file_object.return_value = (node, FILE_CONTENT)
+        mock_client.fetch_single_node.return_value = node
 
         action = make_action_module()
         action.run()
 
-        mock_client.fetch_file_object.assert_called_once_with(
+        mock_client.fetch_single_node.assert_called_once_with(
             kind="NetworkCircuitContract",
-            node_id="uuid-1234",
+            id="uuid-1234",
             hfid=None,
             branch="main",
+            raise_when_missing=True,
         )
+        node.download_file.assert_called_once_with()
 
 
 # ---------------------------------------------------------------------------
@@ -137,7 +140,7 @@ class TestFetchByHfid:
         node = make_mock_node()
         mock_client = MockClient.return_value
         mock_client.fetch_single_schema.return_value = make_mock_schema()
-        mock_client.fetch_file_object.return_value = (node, FILE_CONTENT)
+        mock_client.fetch_single_node.return_value = node
 
         task = make_mock_task({"node_id": None, "hfid": ["contract.pdf"]})
         action = make_action_module(task=task)
@@ -145,11 +148,12 @@ class TestFetchByHfid:
 
         assert result["binary"] == FILE_B64
         assert result["file_name"] == "contract.pdf"
-        mock_client.fetch_file_object.assert_called_once_with(
+        mock_client.fetch_single_node.assert_called_once_with(
             kind="NetworkCircuitContract",
-            node_id=None,
+            id=None,
             hfid=["contract.pdf"],
             branch="main",
+            raise_when_missing=True,
         )
 
 
@@ -166,7 +170,7 @@ class TestDestDirectory:
         node = make_mock_node(file_name="contract.pdf")
         mock_client = MockClient.return_value
         mock_client.fetch_single_schema.return_value = make_mock_schema()
-        mock_client.fetch_file_object.return_value = (node, FILE_CONTENT)
+        mock_client.fetch_single_node.return_value = node
 
         dest_dir = str(tmp_path) + "/"
         task = make_mock_task({"dest": dest_dir})
@@ -191,7 +195,7 @@ class TestDestFilePath:
         node = make_mock_node()
         mock_client = MockClient.return_value
         mock_client.fetch_single_schema.return_value = make_mock_schema()
-        mock_client.fetch_file_object.return_value = (node, FILE_CONTENT)
+        mock_client.fetch_single_node.return_value = node
 
         dest_file = str(tmp_path / "my-contract.pdf")
         task = make_mock_task({"dest": dest_file})
@@ -235,7 +239,7 @@ class TestNonFileObjectKind:
         node = make_mock_node(is_file=False)
         mock_client = MockClient.return_value
         mock_client.fetch_single_schema.return_value = make_mock_schema(inherit_from=[])
-        mock_client.fetch_file_object.return_value = (node, FILE_CONTENT)
+        mock_client.fetch_single_node.return_value = node
 
         action = make_action_module()
 

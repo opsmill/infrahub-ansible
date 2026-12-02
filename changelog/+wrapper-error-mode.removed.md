@@ -1,0 +1,1 @@
+Removed the `module_utils` names `handle_infrahub_exceptions_decorator`, `handle_infrahub_exceptions`, `INFRAHUBCLIENT_IMPORT_ERROR`, `fetch_artifacts`, and `unwrap_wrapped_error`. Collections importing these names need to call the supported SDK wrapper methods and handle SDK exceptions directly.
