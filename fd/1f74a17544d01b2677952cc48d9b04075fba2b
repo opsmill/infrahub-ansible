@@ -1,0 +1,22 @@
+AGENTS.md
+  s_cd182b381bfa08::t_6066490e7b3ebf 14-16,19-21
+CLAUDE.md
+  s_cd182b381bfa08::t_1a5906fe38300c 17
+  s_cd182b381bfa08::t_1f7facaf43d9c0 11-13
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "fd1f74a17544d01b2677952cc48d9b04075fba2b",
+  "prompts": {},
+  "sessions": {
+    "s_cd182b381bfa08": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "750974b5-496b-4713-9e2e-0776d1e08e2b",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Benoit Kohler <Kohler.benoit@bearchitek.com>"
+    }
+  }
+}
