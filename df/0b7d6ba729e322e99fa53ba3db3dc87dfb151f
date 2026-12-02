@@ -1,0 +1,22 @@
+tests/unit/plugins/test_failure_matrix.py
+  s_d07ee3d9fe6db3::t_3603a0edd6778d 42,730,821-832
+  s_d07ee3d9fe6db3::t_f6fd5d3c60e0f6 833-834
+specs/004-wrapper-error-mode/tasks.md
+  s_d07ee3d9fe6db3::t_3603a0edd6778d 111
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "df0b7d6ba729e322e99fa53ba3db3dc87dfb151f",
+  "prompts": {},
+  "sessions": {
+    "s_d07ee3d9fe6db3": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23665-eacf-7fe1-a9da-beef78208468",
+        "model": "gpt-6-sol"
+      },
+      "human_author": "Benoit Kohler <Kohler.benoit@bearchitek.com>"
+    }
+  }
+}
