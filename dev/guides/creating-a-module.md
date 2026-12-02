@@ -185,8 +185,8 @@ class ActionModule(ActionBase):
         # my_param = args.get("my_param")
 
         try:
-            # Implement your logic here
-            # result = client.some_method(...)
+            # Replace this placeholder with the call that populates result.
+            pass
 
         except Exception as exp:
             raise AnsibleError(str(exp)) from exp
