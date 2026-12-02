@@ -13,10 +13,7 @@ from typing import Any
 from ansible.errors import AnsibleError
 from ansible.plugins.action import ActionBase
 from ansible.utils.display import Display
-from ansible_collections.opsmill.infrahub.plugins.module_utils.connection import (
-    ConnectionOptionsError,
-    connect_infrahub,
-)
+from ansible_collections.opsmill.infrahub.plugins.module_utils.connection import connect_infrahub
 from ansible_collections.opsmill.infrahub.plugins.module_utils.exception import is_node_absence
 from ansible_collections.opsmill.infrahub.plugins.module_utils.infrahub_utils import (
     HAS_INFRAHUBCLIENT,
@@ -52,8 +49,6 @@ class ActionModule(ActionBase):
         try:
             Display().v("Initializing Infrahub Client")
             connection = connect_infrahub(args, factory=InfrahubclientWrapper, display=Display())
-        except ConnectionOptionsError as exc:
-            raise AnsibleError(str(exc)) from exc
         except Exception as exc:
             raise ansible_error(exc) from exc
         client = connection.wrapper

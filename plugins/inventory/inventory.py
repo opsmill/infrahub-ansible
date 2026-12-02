@@ -198,6 +198,7 @@ from ansible_collections.opsmill.infrahub.plugins.module_utils.infrahub_utils im
     InfrahubclientWrapper,
     InfrahubNodesProcessor,
 )
+from ansible_collections.opsmill.infrahub.plugins.plugin_utils.errors import ansible_error
 
 # Additional failing hosts listed by name in an aggregated strict:false warning.
 MAX_LISTED_FAILURE_HOSTS = 5
@@ -560,7 +561,7 @@ class InventoryModule(BaseInventoryPlugin, Constructable, Cacheable):
                 display=self.display,
             )
         except ConnectionOptionsError as exc:
-            raise AnsibleError(str(exc)) from exc
+            raise ansible_error(exc) from exc
         self.api_endpoint = self.connection.api_endpoint
         self.token = self.connection.token
         self.branch = self.connection.branch

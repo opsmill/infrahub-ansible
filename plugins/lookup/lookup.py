@@ -143,7 +143,7 @@ class LookupModule(LookupBase):
             Display().v("Initializing Infrahub Client")
             client = connect_infrahub(kwargs, factory=InfrahubclientWrapper, display=Display()).wrapper
         except ConnectionOptionsError as exc:
-            raise AnsibleLookupError(str(exc)) from exc
+            raise ansible_error(exc, error_type=AnsibleLookupError) from exc
         except Exception as exc:
             raise ansible_error(exc) from exc
 
