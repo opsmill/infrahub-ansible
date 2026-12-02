@@ -1,0 +1,46 @@
+dev/adr/0003-sync-only-sdk.md
+  s_cd182b381bfa08::t_31688f5c217852 24-27
+dev/constitution.md
+  s_cd182b381bfa08::t_a7e04b9560b34e 80
+  s_cd182b381bfa08::t_c55cb1c626f04c 136
+  s_cd182b381bfa08::t_f00fdd700c7855 4-20
+dev/knowledge/infrahub-sdk-usage.md
+  s_cd182b381bfa08::t_56cb73bbf55ca8 227,229-230,232,234-246,248
+  s_cd182b381bfa08::t_04c7bd8e854733 10,14
+  s_cd182b381bfa08::t_be59bc9dbc0cda 295,297-301
+dev/adr/0006-wrapper-lets-sdk-errors-through.md
+  s_cd182b381bfa08::t_2b759f1662427a 1-101
+dev/knowledge/plugin-patterns.md
+  s_cd182b381bfa08::t_1699247a4f13c4 270-282
+specs/004-wrapper-error-mode/contracts/failure-messages.md
+  s_cd182b381bfa08::t_461b583161e729 24-25
+AGENTS.md
+  s_cd182b381bfa08::t_3622df3000d221 18
+dev/knowledge/architecture.md
+  s_cd182b381bfa08::t_efabf12b0144c9 79
+specs/004-wrapper-error-mode/spec.md
+  s_cd182b381bfa08::t_60451fcb4c47c6 155-158
+plugins/AGENTS.md
+  s_cd182b381bfa08::t_b9f6a338734fa8 85
+specs/004-wrapper-error-mode/tasks.md
+  s_cd182b381bfa08::t_4ed96b6f861081 123-128
+dev/adr/0002-sdk-abstraction-wrapper.md
+  s_cd182b381bfa08::t_f667957d787f86 42-43
+  s_cd182b381bfa08::t_3c3fc201db7d9e 33-34,36-37
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "2dfdec47358c7748e263613b66f58a7377f6e1b6",
+  "prompts": {},
+  "sessions": {
+    "s_cd182b381bfa08": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "750974b5-496b-4713-9e2e-0776d1e08e2b",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Benoit Kohler <Kohler.benoit@bearchitek.com>"
+    }
+  }
+}
