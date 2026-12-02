@@ -1,0 +1,22 @@
+specs/004-wrapper-error-mode/spec.md
+  s_cd182b381bfa08::t_874e69fad52d66 1,3,5,9-34,38-40,42,44-47,49-50,52-53,57-65,69,71-73,75-76,78-79,83-89,93,95-96,98-99,101-102,106-109,115-129,135-169,175-186,190-207
+  s_cd182b381bfa08::t_8fdeee7a353e38 2,4,6-8,35-37,41,43,48,51,54-56,66-68,70,74,77,80-82,90-92,94,97,100,103-105,110-114,130-134,170-174,187-189
+specs/004-wrapper-error-mode/checklists/requirements.md
+  s_cd182b381bfa08::t_30fa4e90a75c80 1-38
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "7b8d4e007a639a8efd1553a215ee8c65e515e47c",
+  "prompts": {},
+  "sessions": {
+    "s_cd182b381bfa08": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "750974b5-496b-4713-9e2e-0776d1e08e2b",
+        "model": "unknown"
+      },
+      "human_author": "Benoit Kohler <Kohler.benoit@bearchitek.com>"
+    }
+  }
+}
