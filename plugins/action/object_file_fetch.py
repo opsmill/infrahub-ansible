@@ -14,11 +14,13 @@ from typing import Any
 from ansible.errors import AnsibleError
 from ansible.plugins.action import ActionBase
 from ansible.utils.display import Display
+from ansible_collections.opsmill.infrahub.plugins.module_utils.exception import is_node_absence
 from ansible_collections.opsmill.infrahub.plugins.module_utils.infrahub_utils import (
     HAS_INFRAHUBCLIENT,
     TEXT_MIME_TYPES,
     InfrahubclientWrapper,
 )
+from ansible_collections.opsmill.infrahub.plugins.plugin_utils.errors import ansible_error
 
 
 class ActionModule(ActionBase):
@@ -81,19 +83,16 @@ class ActionModule(ActionBase):
             )
 
             Display().v(f"Fetching CoreFileObject node kind={kind}")
-            result_tuple = client.fetch_file_object(
-                kind=kind,
-                node_id=node_id,
-                hfid=hfid,
-                branch=branch,
-            )
-            if result_tuple is None:
-                identifier = node_id or hfid
-                raise AnsibleError(
-                    f"Failed to fetch {kind} node (id={identifier}). "
-                    "Check Infrahub server logs or run with -vvv for details."
+            try:
+                node = client.fetch_single_node(
+                    kind=kind, id=node_id, hfid=hfid, branch=branch, raise_when_missing=True
                 )
-            node, content = result_tuple
+            except Exception as exp:
+                if is_node_absence(exp):
+                    identifier = node_id or hfid
+                    raise ansible_error(exp, f"{kind} node (id={identifier}) not found") from exp
+                raise
+            content = node.download_file()
 
             # Validate the kind inherits from CoreFileObject via schema introspection
             schema = client.fetch_single_schema(kind=kind, raise_when_missing=False)
@@ -105,7 +104,7 @@ class ActionModule(ActionBase):
         except AnsibleError:
             raise
         except Exception as exp:
-            raise AnsibleError(str(exp)) from exp
+            raise ansible_error(exp) from exp
 
         # Resolve dest path
         resolved_dest = None

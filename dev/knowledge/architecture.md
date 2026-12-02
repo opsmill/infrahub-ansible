@@ -76,7 +76,7 @@ Shared utilities — the core logic layer:
 | `infrahub_utils.py` | `InfrahubclientWrapper`, `InfrahubModule`, processor classes, `INFRAHUB_ARG_SPEC` |
 | `node.py` | `NodeModule` — implements `run()` for node CRUD |
 | `branch.py` | `BranchModule` — implements `run()` for branch CRUD |
-| `exception.py` | `handle_infrahub_exceptions_decorator` — maps SDK exceptions to Ansible errors |
+| `exception.py` | `is_node_absence`, `describe_error`, and `QueryExecutionError` support precise failure reporting (ADR-0006) |
 
 ## Data Flow
 

@@ -11,11 +11,14 @@ This file is the portable router: repo-wide facts every agent needs up front. De
 
 ## Tech Stack
 
+Supported versions are declared in `pyproject.toml` (`requires-python`, `[project] dependencies`, dependency
+groups) and, for what Ansible users install, in `requirements.txt`. Read them there; this table names the tools only.
+
 | Component | Version/Tool |
 |-----------|-------------|
-| Python | >=3.11, <3.15 |
-| ansible-core | >=2.19.0 |
-| infrahub-sdk | >=1.19.0, <2.0 |
+| Python | see `requires-python` in pyproject.toml |
+| ansible-core | see `[project] dependencies` in pyproject.toml |
+| infrahub-sdk | see `[project] dependencies` in pyproject.toml (synchronous client only) |
 | Linter/Formatter | Ruff (pinned in pyproject.toml) |
 | Tests | pytest, ansible-test sanity (Docker-based) |
 | Docs | Docusaurus + Jinja2 generation |
@@ -91,7 +94,8 @@ Never run `towncrier build`, edit `CHANGELOG.md`, or bump `galaxy.yml` by hand. 
 | `plugins/module_utils/infrahub_utils.py` | Core: InfrahubclientWrapper, InfrahubModule, processors (~1500 lines) |
 | `plugins/module_utils/node.py` | NodeModule (node CRUD) |
 | `plugins/module_utils/branch.py` | BranchModule (branch CRUD) |
-| `plugins/module_utils/exception.py` | SDK exception → Ansible error mapping |
+| `plugins/module_utils/exception.py` | SDK error classification, descriptions, and query processor error type |
+| `plugins/plugin_utils/errors.py` | Build Ansible errors without repeating the chained cause |
 | `plugins/inventory/inventory.py` | Dynamic inventory plugin |
 | `plugins/lookup/lookup.py` | GraphQL lookup plugin |
 | `plugins/doc_fragments/fragments.py` | Reusable DOCUMENTATION fragments |

@@ -99,11 +99,13 @@ from typing import Any
 from ansible.errors import AnsibleError, AnsibleLookupError
 from ansible.plugins.lookup import LookupBase
 from ansible.utils.display import Display
+from ansible_collections.opsmill.infrahub.plugins.module_utils.exception import QueryExecutionError
 from ansible_collections.opsmill.infrahub.plugins.module_utils.infrahub_utils import (
     HAS_INFRAHUBCLIENT,
     InfrahubclientWrapper,
     InfrahubQueryProcessor,
 )
+from ansible_collections.opsmill.infrahub.plugins.plugin_utils.errors import ansible_error
 
 
 class LookupModule(LookupBase):
@@ -178,6 +180,7 @@ class LookupModule(LookupBase):
                     results.extend(response[kind].get("edges", []))
 
         except Exception as exc:
-            raise AnsibleError(str(exc)) from exc
+            message = str(exc) if isinstance(exc, QueryExecutionError) else None
+            raise ansible_error(exc, message) from exc
 
         return results

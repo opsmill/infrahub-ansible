@@ -12,6 +12,7 @@ from typing import NamedTuple
 
 import pytest
 from ansible_collections.opsmill.infrahub.plugins.module_utils import infrahub_utils as iu
+from ansible_collections.opsmill.infrahub.plugins.module_utils.exception import describe_error
 
 
 class FakePeer(NamedTuple):
@@ -125,8 +126,9 @@ def test_failure_detail_names_every_broken_kind(mocker):
     with pytest.raises(RuntimeError) as excinfo:
         processor.fetch_and_process(nodes={"KindA": {}, "KindB": {}})
 
-    assert "KindA: boom" in str(excinfo.value)
-    assert "KindB: boom" in str(excinfo.value)
+    assert str(excinfo.value) == (
+        "No nodes could be fetched. Failures -- KindA: RuntimeError: boom; KindB: RuntimeError: boom"
+    )
 
 
 def test_genuinely_empty_result_still_returns_none(mocker):
@@ -449,6 +451,47 @@ def test_run_cost_names_failed_batches_in_the_totals(mocker):
     assert "0 node(s) loaded in 0 batch(es)" in cost_line, cost_line
 
 
+def test_a_failed_peer_kind_is_warned_once_with_its_description(mocker):
+    """A peer fetch that raises gives one warning that names the cause, and no debug line repeats it."""
+    shared = FakePeer("site-1", "LocationSite")
+    nodes_by_kind = {"KindA": [FakeNode("KindA", "a1", peer=shared)]}
+    processor, wrapper = _make_processor(mocker, nodes_by_kind, attrs=["name", "site.name"])
+    processor.display = mocker.MagicMock()
+    mocker.patch.object(processor, "resolve_node_mapping", return_value={"id": "x"})
+    refused = PermissionError("request refused with status 403")
+    hosts = wrapper.fetch_nodes.side_effect
+
+    def failing_peer_fetch(kind, **kwargs):
+        if kind == "LocationSite":
+            raise refused
+        return hosts(kind, **kwargs)
+
+    wrapper.fetch_nodes.side_effect = failing_peer_fetch
+
+    processor.fetch_and_process(nodes={"KindA": {}})
+
+    expected = f"Failed to fetch peers for kind 'LocationSite': {describe_error(refused)}"
+    assert _display_lines(processor.display, "warning") == [expected]
+    assert all(describe_error(refused) not in line for line in _display_lines(processor.display, "debug"))
+
+
+def test_a_failed_peer_kind_without_a_display_does_not_stop_the_run(mocker):
+    shared = FakePeer("site-1", "LocationSite")
+    nodes_by_kind = {"KindA": [FakeNode("KindA", "a1", peer=shared)]}
+    processor, wrapper = _make_processor(mocker, nodes_by_kind, attrs=["name", "site.name"])
+    mocker.patch.object(processor, "resolve_node_mapping", return_value={"id": "a1"})
+    hosts = wrapper.fetch_nodes.side_effect
+
+    def failing_peer_fetch(kind, **kwargs):
+        if kind == "LocationSite":
+            raise RuntimeError("boom")
+        return hosts(kind, **kwargs)
+
+    wrapper.fetch_nodes.side_effect = failing_peer_fetch
+
+    assert processor.fetch_and_process(nodes={"KindA": {}}) == {"a1": {"id": "a1"}}
+
+
 def test_run_cost_is_reported_when_the_query_matched_no_hosts(mocker):
     """An empty-but-successful fetch still cost requests, and still reports them."""
     processor, _wrapper = _make_processor(mocker, {})
@@ -461,21 +504,29 @@ def test_run_cost_is_reported_when_the_query_matched_no_hosts(mocker):
     assert "0 node(s) loaded in 0 batch(es)" in cost_lines[0]
 
 
-def test_a_swallowed_fetch_is_a_failure_not_an_empty_result(mocker):
-    """The wrapper returns ``None`` instead of raising, and that still has to fail loudly.
-
-    ``InfrahubclientWrapper`` decorates its own methods with
-    ``handle_infrahub_exceptions_decorator``, which -- whenever a Display is attached,
-    as it always is in the inventory -- logs the error and returns ``None`` rather than
-    raising. So the ``except`` around ``fetch_nodes`` never fires in the path that
-    matters, and treating ``None`` as "this kind matched nothing" hands Ansible zero
-    hosts and reports success.
-    """
+def test_a_raised_fetch_records_its_description(mocker):
+    """A ``fetch_nodes`` that raises records the error's type and text for that kind."""
     processor, wrapper = _make_processor(mocker, {})
-    wrapper.fetch_nodes.side_effect = lambda kind, **kw: None
+    refused = PermissionError("request refused with status 403")
+    wrapper.fetch_nodes.side_effect = refused
 
-    with pytest.raises(RuntimeError, match="No nodes could be fetched"):
-        processor.fetch_and_process(nodes={"KindA": {}})
+    fetched = processor._fetch_host_nodes(nodes={"KindA": {}}, prefetch_relationships=True)
+
+    assert fetched.failures == {"KindA": describe_error(refused)}
+    assert fetched.failure_warnings == [f"Failed to fetch_nodes for kind 'KindA': {describe_error(refused)}"]
+
+
+def test_a_raised_schema_lookup_records_its_description(mocker):
+    """A schema lookup that raises is recorded with its description, and the kind is not queried."""
+    processor, wrapper = _make_processor(mocker, {})
+    refused = PermissionError("request refused with status 403")
+    wrapper.fetch_single_schema.side_effect = refused
+
+    fetched = processor._fetch_host_nodes(nodes={"KindA": {}}, prefetch_relationships=True)
+
+    assert fetched.failures == {"KindA": describe_error(refused)}
+    assert fetched.failure_warnings == [f"Failed to fetch schema for kind 'KindA': {describe_error(refused)}"]
+    wrapper.fetch_nodes.assert_not_called()
 
 
 def test_a_generic_kind_resolves_the_concrete_kinds_it_answers_with(mocker):

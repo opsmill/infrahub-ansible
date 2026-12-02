@@ -121,10 +121,7 @@ class PeerWarmer:
             fetch: callable with the signature of ``InfrahubclientWrapper.fetch_nodes``.
             store: the SDK node store, used to skip peers already held in full.
             page_size: how many ids to request per round-trip.
-            on_error: called with (kind, exception) when a kind fails to load. A fetch
-                the wrapper's exception decorator swallowed -- ``None`` back, nothing
-                raised -- is a failure to load like any other, and is reported here too
-                with a stand-in error, since the real one never reached this module.
+            on_error: called with (kind, exception) when a fetch for a kind raises.
             order: the SDK ``Order`` to query peers with. Ordering is server-side work
                 nobody here needs, so the caller passes ``Order(disable=True)`` for the
                 same reason the host query does. Kept untyped so this module stays
@@ -287,29 +284,6 @@ class PeerWarmer:
                         parallel=False,
                         order=self.order,
                     )
-                    if loaded is None:
-                        # None means the wrapper's exception decorator swallowed the
-                        # failure. Counting it as a batch that worked would hide it.
-                        stat["failed"] += 1
-                        if self.on_error:
-                            # The caller's per-kind warning is the only place this
-                            # surfaces by name, and `on_error` promises to fire on a
-                            # failure to load. There is no exception to hand over --
-                            # the decorator already logged and discarded it -- so say
-                            # exactly that rather than invent a traceback.
-                            #
-                            # No level is named: `_handle_exc` logs through
-                            # `display.error` for an unreachable or unresponsive server
-                            # and `display.warning` for everything else, so promising a
-                            # warning points at a line that may not exist. The reason
-                            # itself stays behind `display.verbose(..., caplevel=2)`.
-                            self.on_error(
-                                kind,
-                                RuntimeError(
-                                    "fetch failed; a line was logged for it above -- re-run with -vvv for the reason"
-                                ),
-                            )
-                        continue
                     calls += 1
                     stat["batches"] += 1
                     # Record the ids that came back, not the ids asked for: a peer can

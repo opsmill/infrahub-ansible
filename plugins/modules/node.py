@@ -16,7 +16,7 @@ short_description: Creates, Updates or Deletes a node in Infrahub
 description:
     - Creates, Updates or Deletes a node of a given Kind in Infrahub through Infrahub SDK
 requirements:
-    - infrahub-sdk>=1.19.0
+    - infrahub-sdk>=1.24.0
     - "Infrahub server >= 1.8 when using file_path or fetch_file (CoreFileObject support)"
 options:
     api_endpoint:

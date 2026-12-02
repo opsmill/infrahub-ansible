@@ -7,11 +7,11 @@ This collection wraps the `infrahub-sdk` Python package to interact with the Inf
 ```toml
 # pyproject.toml
 dependencies = [
-    "infrahub-sdk[all]>=1.19.0,<2.0",
+    "infrahub-sdk>=1.24.0,<2.0",
 ]
 ```
 
-The `[all]` extras include sync support. This collection **only uses synchronous SDK methods** (`InfrahubClientSync`).
+The core package includes `InfrahubClientSync`; the collection does not install the `[all]` extra. This collection **only uses synchronous SDK methods** (`InfrahubClientSync`). 1.24.0 is the minimum because it is the first release that reports every lookup miss as `NodeNotFoundError`, `BranchNotFoundError` or `SchemaNotFoundError` (see [ADR-0006](../adr/0006-wrapper-lets-sdk-errors-through.md)).
 
 ## InfrahubclientWrapper
 
@@ -224,28 +224,29 @@ result = processor.fetch_and_process(
 
 ## Exception Handling
 
-The `handle_infrahub_exceptions_decorator` wraps SDK calls with proper error mapping:
+Wrapper calls that fail without local handling let SDK errors through unchanged and log nothing. `generate_artifact`
+converts regeneration failures into a failed result, while optional node and schema lookups can return `None` for a
+missing object. The wrapper's `display` parameter is ignored and kept for existing callers. Plugins that catch an
+error report it once, using the helpers in `plugins/module_utils/exception.py`:
+
+- `describe_error(exc)` returns `"<error type>: <error text>"`, for example `ServerNotReachableError: Unable to connect to 'https://infrahub.example.com'.`
+- `is_node_absence(exc)` matches a missing node while excluding a missing branch, missing kind, and a node of the wrong kind.
+
+Test for absence only around the lookup that can produce the expected not-found result. In SDK 1.24 the three absence classes are subclasses of `GraphQLError`, so a broader `except` would catch them. The pattern in `plugins/action/artifact_fetch.py` is:
 
 ```python
-from ansible_collections.opsmill.infrahub.plugins.module_utils.exception import (
-    handle_infrahub_exceptions_decorator,
-)
+from ansible_collections.opsmill.infrahub.plugins.module_utils.exception import is_node_absence
+from ansible_collections.opsmill.infrahub.plugins.plugin_utils.errors import ansible_error
 
-@handle_infrahub_exceptions_decorator(display=self.display)
-def some_method(self):
-    # SDK calls here — exceptions auto-mapped to display messages
+try:
+    artifact_result = client.fetch_single_artifact(filters=filters)
+except Exception as exp:
+    if is_node_absence(exp):
+        return {"failed": True, "msg": failure_msg}  # the plugin's not-found message
+    raise ansible_error(exp) from exp
 ```
 
-Exception mapping:
-
-| SDK Exception | Handling |
-|--------------|----------|
-| `GraphQLError` | Extract error messages, raise/display |
-| `SchemaNotFoundError` | "Schema not found in Infrahub" |
-| `BranchNotFoundError` | "Branch not found" |
-| `ServerNotReachableError` | "Unable to connect to Infrahub" |
-| `ServerNotResponsiveError` | "Infrahub not responding" |
-| Generic `Exception` | Fallback with full message |
+The `node`, `branch` and `schema` modules build their `fail_json` messages from the error text, as before. The decision and its reasons are in [ADR-0006](../adr/0006-wrapper-lets-sdk-errors-through.md).
 
 ## Environment Variables
 
@@ -292,12 +293,15 @@ therefore still drags two full hierarchies down on every page unless the four na
 `exclude` explicitly. Name them unconditionally: doing so on a non-hierarchical kind is free, because the
 SDK only ever tests membership in `exclude`.
 
-### The wrapper swallows exceptions whenever a Display is attached
+### Since SDK 1.24, the absence errors are subclasses of `GraphQLError`
 
-`handle_infrahub_exceptions_decorator` is applied to every public `InfrahubclientWrapper` method in
-`__init__`. With a `Display` (always, in the inventory) it logs and **returns `None`**; only without one
-does it re-raise. So `try: ... except Exception` around a wrapper call is dead code in the inventory
-path — check for a `None` return instead, and treat it as distinct from an empty list.
+`NodeNotFoundError`, `BranchNotFoundError` and `SchemaNotFoundError` inherit from `GraphQLError`, and
+`NodeInvalidError` still inherits from `NodeNotFoundError`. An `except GraphQLError` placed before an
+`except BranchNotFoundError` catches the missing branch, and pylint reports `bad-except-order`, which
+fails `ansible-test sanity`. Check expected absence at the relevant lookup, using `is_node_absence(exc)` for a missing
+node or catching the specific SDK class for a missing branch. Other failed calls raise, whether or not the wrapper
+was built with a `Display`. An optional lookup with `raise_when_missing=False` still returns `None` for a missing
+node or schema, so check for `None` there.
 
 ### The non-parallel pager costs an extra empty request on a full page
 

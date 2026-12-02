@@ -4,6 +4,7 @@ __metaclass__ = type
 
 import base64
 import hashlib
+import json
 import traceback
 from copy import deepcopy
 from dataclasses import dataclass, field
@@ -11,7 +12,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 from ansible.module_utils.basic import env_fallback
-from ansible_collections.opsmill.infrahub.plugins.module_utils.exception import handle_infrahub_exceptions_decorator
+from ansible_collections.opsmill.infrahub.plugins.module_utils.exception import QueryExecutionError, describe_error
 from ansible_collections.opsmill.infrahub.plugins.module_utils.metrics import RequestCounter, request_count
 from ansible_collections.opsmill.infrahub.plugins.module_utils.peers import PeerWarmer, RefillLedger
 from ansible_collections.opsmill.infrahub.plugins.module_utils.projection import NodeProjection
@@ -77,21 +78,6 @@ TEXT_MIME_TYPES = frozenset(
 )
 
 
-def unwrap_wrapped_error(exc: BaseException) -> BaseException:
-    """Return the SDK error that `handle_infrahub_exceptions` replaced with a bare `Exception`.
-
-    `InfrahubclientWrapper.__init__` wraps every one of its public methods in that
-    decorator, and with no `Display` attached the decorator re-raises the original as
-    `Exception(exc)`. A caller that formats the exception it caught would therefore
-    report the type as "Exception" -- which names nothing -- and chain to the stand-in
-    rather than to the GraphQL, HTTP or timeout error that explains the failure. The
-    original is the stand-in's only argument, so hand that back instead.
-    """
-    if exc.__class__ is Exception and len(exc.args) == 1 and isinstance(exc.args[0], BaseException):
-        return exc.args[0]
-    return exc
-
-
 if HAS_INFRAHUBCLIENT:
     TYPE_MAPPING = {"str": str, "int": int, "float": float, "bool": bool}
 
@@ -132,7 +118,8 @@ if HAS_INFRAHUBCLIENT:
                 branch (str, optional): Branch in which the request is made.
                 timeout (int, optional): Timeout for Infrahub requests in seconds.
                 validate_certs (bool, optional): Whether or not to validate SSL of the Infrahub instance. Defaults to True
-                display (Display, optional): Ansible Display to use during during execution. Defaults to None.
+                display (Display, optional): Ignored. Kept so that existing callers do not change. The wrapper
+                    prints nothing and lets every error from the SDK reach the caller.
             """
             if not isinstance(validate_certs, bool):
                 raise ValueError(f"validate_certs must be a bool, got {type(validate_certs).__name__}")
@@ -164,11 +151,6 @@ if HAS_INFRAHUBCLIENT:
                     ),
                 )
             self.display = display
-            for method_name in dir(self):
-                if callable(getattr(self, method_name)) and not method_name.startswith("_"):
-                    original_method = getattr(self, method_name)
-                    decorated_method = handle_infrahub_exceptions_decorator(self.display)(original_method)
-                    setattr(self, method_name, decorated_method)
 
         def fetch_single_artifact(
             self,
@@ -193,12 +175,13 @@ if HAS_INFRAHUBCLIENT:
                 kind="CoreArtifact",
                 filters=filters,
                 branch=branch,
+                raise_when_missing=True,
             )
-            resp = self.client._get(url=f"{self.client.address}/api/storage/object/{node.storage_id.value}")
+            content = self.client.object_store.get(identifier=node.storage_id.value)
             if node.content_type.value == "application/json":
-                result["json"] = resp.json()
+                result["json"] = json.loads(content)
             else:
-                result["text"] = resp.text
+                result["text"] = content
 
             return result
 
@@ -258,7 +241,8 @@ if HAS_INFRAHUBCLIENT:
             except Exception as exc:
                 result["failed"] = True
                 result["msg"] = (
-                    f"Failed to trigger artifact regeneration for definition '{result['definition_id']}': {exc}"
+                    f"Failed to trigger artifact regeneration for definition '{result['definition_id']}': "
+                    f"{describe_error(exc)}"
                 )
                 return result
 
@@ -266,43 +250,6 @@ if HAS_INFRAHUBCLIENT:
             result["changed"] = True
             result["msg"] = f"Successfully triggered regeneration for artifact '{result['artifact_name']}'"
             return result
-
-        def fetch_artifacts(
-            self,
-            filters: dict[str, str] | None = None,
-            branch: str | None = None,
-        ) -> list[dict[str, Any]]:
-            """
-            Retrieve all artifact content
-
-            Parameters:
-                filters (dict[str, str], optional): dict of filters to apply on the query
-                branch (str, optional): Name of the branch to query from. Defaults to default_branch.
-
-            Returns:
-                list[dict]: list of Artifact Content
-            """
-            order = Order(disable=True)
-            results: list[dict[str, Any]] = []
-            nodes = self.fetch_nodes(
-                kind="CoreArtifact",
-                filters=filters,
-                branch=branch,
-                order=order,
-            )
-            for node in nodes:
-                resp = self.client._get(url=f"{self.client.address}/api/storage/object/{node.storage_id.value}")
-                result: dict[str, Any] = {
-                    "json": None,
-                    "text": None,
-                }
-                if node.content_type.value == "application/json":
-                    result["json"] = resp.json()
-                else:
-                    result["text"] = resp.text
-
-                results.append(result)
-            return results
 
         def fetch_single_node(  # noqa: PLR0917
             self,
@@ -966,6 +913,17 @@ if HAS_INFRAHUBCLIENT:
         # Kinds that could not be fetched, and why. A kind that returned no nodes is
         # not a failure -- it answered, the answer was empty.
         failures: dict[str, str] = field(default_factory=dict)
+        # One warning per kind whose schema lookup or query raised. They are printed
+        # only when other kinds returned hosts: when every kind failed, the run fails
+        # with a message that already names each cause, and printing them as well would
+        # show each cause twice.
+        failure_warnings: list[str] = field(default_factory=list)
+
+        def record_failure(self, kind: str, exc: BaseException, operation: str) -> None:
+            """Record a failed operation on an inventory kind with the error's type and text."""
+            description = describe_error(exc)
+            self.failures[kind] = description
+            self.failure_warnings.append(f"Failed to {operation} for kind '{kind}': {description}")
 
     class InfrahubNodesProcessor(InfrahubBaseProcessor):
         @staticmethod
@@ -1046,6 +1004,10 @@ if HAS_INFRAHUBCLIENT:
                 self._report_run_cost(requests_before=requests_before, fetched=fetched)
                 return None
 
+            if self.display:
+                for warning in fetched.failure_warnings:
+                    self.display.warning(warning)
+
             warmer = PeerWarmer(
                 fetch=self.wrapper.fetch_nodes,
                 store=self.wrapper.client.store,
@@ -1053,11 +1015,7 @@ if HAS_INFRAHUBCLIENT:
                 # once `count - (offset + pagination_size)` goes negative, so a chunk of
                 # exactly `pagination_size` costs a second, empty round-trip.
                 page_size=max(1, self.wrapper.client.pagination_size - 1),
-                on_error=lambda kind, exc: self._handle_display(
-                    exception=exc,
-                    message=f"Failed to fetch peers for kind '{kind}'",
-                    level="WARNING",
-                ),
+                on_error=self._warn_peer_failure,
                 order=Order(disable=True),
             )
             peer_batches = self._warm_peers(warmer=warmer, fetched=fetched)
@@ -1233,6 +1191,15 @@ if HAS_INFRAHUBCLIENT:
                 return []
             return ["Inventory fetch cost, by kind:", *lines]
 
+        def _warn_peer_failure(self, kind: str, exc: Exception) -> None:
+            """Warn once that the peers of a kind could not be fetched, naming the cause.
+
+            `display.warning` is called directly: `_handle_display` also prints the
+            message through `display.debug`, which would show the cause twice.
+            """
+            if self.display:
+                self.display.warning(f"Failed to fetch peers for kind '{kind}': {describe_error(exc)}")
+
         def _fetch_host_nodes(self, nodes: dict[str, Any], prefetch_relationships: bool | None) -> HostFetch:
             """Fetch every requested kind, narrowed to what the user actually asked for.
 
@@ -1247,24 +1214,20 @@ if HAS_INFRAHUBCLIENT:
             order = Order(disable=True)
 
             for node_kind in nodes:
-                # `raise_when_missing=False` makes an unknown kind return None here
-                # regardless of whether the wrapper's exception decorator is installed.
-                # Relying on the decorator alone is not enough: it is attached in
-                # __init__, so any caller that builds the wrapper another way gets the
-                # raw SchemaNotFoundError instead.
-                node_schema = self.wrapper.fetch_single_schema(kind=node_kind, raise_when_missing=False)
+                # `raise_when_missing=False` makes an unknown kind return None; any
+                # other failure of the lookup raises.
+                try:
+                    node_schema = self.wrapper.fetch_single_schema(kind=node_kind, raise_when_missing=False)
+                except Exception as exc:
+                    fetched.record_failure(node_kind, exc, operation="fetch schema")
+                    continue
                 if node_schema is None:
                     # An unknown kind -- a typo, or a kind that does not exist on this
                     # branch. Skip it the way a failed fetch is skipped: reading
                     # attribute_names off None would abort the whole inventory over one
-                    # bad entry. It can also mean the lookup itself failed and the
-                    # wrapper's decorator swallowed it (server unreachable, bad token),
-                    # which is why the wording does not promise the kind is unknown.
-                    self._handle_display(
-                        message=f"No schema available for kind '{node_kind}', skipping it",
-                        level="WARNING",
-                    )
-                    fetched.failures[node_kind] = "no schema found, or the schema lookup failed"
+                    # bad entry.
+                    fetched.failures[node_kind] = "no schema found"
+                    fetched.failure_warnings.append(f"No schema available for kind '{node_kind}', skipping it")
                     continue
                 fetched.schemas[node_kind] = node_schema
                 node_options = nodes.get(node_kind) or {}
@@ -1292,27 +1255,7 @@ if HAS_INFRAHUBCLIENT:
                         order=order,
                     )
                 except Exception as exc:
-                    self._handle_display(
-                        exception=exc,
-                        message=f"Failed to fetch_nodes for kind '{node_kind}'",
-                        level="WARNING",
-                    )
-                    fetched.failures[node_kind] = str(exc) or type(exc).__name__
-                    continue
-
-                if nodes_from_kind is None:
-                    # `None` is not an empty result: the wrapper's exception decorator
-                    # logs the failure and returns nothing rather than raising whenever a
-                    # Display is attached -- which it always is in the inventory. Without
-                    # this the `except` above never fires there, `failures` stays empty,
-                    # and a broken fetch is indistinguishable from a kind that legitimately
-                    # matched nothing: the run hands Ansible zero hosts and reports success.
-                    # Level-neutral for the same reason as the peer path: the swallowed
-                    # failure was logged through `display.error` for an unreachable or
-                    # unresponsive server and `display.warning` otherwise.
-                    fetched.failures[node_kind] = (
-                        "fetch failed; a line was logged for it above -- re-run with -vvv for the reason"
-                    )
+                    fetched.record_failure(node_kind, exc, operation="fetch_nodes")
                     continue
 
                 if not nodes_from_kind:
@@ -1760,37 +1703,8 @@ if HAS_INFRAHUBCLIENT:
             try:
                 response = self.wrapper.execute_graphql(query=query_str, variables=variables)
             except Exception as exc:
-                # Defensive: the client wrapper's exception decorator only re-raises for
-                # a caller that built the wrapper without a Display. Both shipped plugins
-                # pass one, so their failures are logged, come back as None, and land in
-                # the `if not response:` branch below rather than here.
-                #
-                # For the callers that do reach here, name the cause and chain it. The
-                # lookup plugin re-raises whatever comes out of here as
-                # `AnsibleError(str(exc))`, so a message built only from the query text is
-                # the entirety of what a playbook author sees -- the status code, the
-                # GraphQL error list or the timeout that explains the failure never
-                # reached them. Unwrap first: the decorator hands a Display-less caller
-                # the SDK error boxed in a bare `Exception`, and naming that box reports
-                # the type as "Exception".
-                cause = unwrap_wrapped_error(exc)
-                raise Exception(f"Failed to execute the GraphQL query: {type(cause).__name__}: {cause}") from cause
-
-            if not response:
-                # Not an empty result set: `handle_infrahub_exceptions` logs and returns
-                # None rather than raising whenever a Display is attached, which every
-                # plugin does. So a failed call arrives here as nothing at all, and what
-                # reached the operator is a single line -- a warning for most failures,
-                # but `display.error` when the server was unreachable or unresponsive.
-                # That line only carries the reason on the `GraphQLError` path; the
-                # others keep it behind `display.verbose(..., caplevel=2)`, so -vvv.
-                # Point at both, instead of blaming the query or promising a reason that
-                # may not be on screen.
-                raise Exception(
-                    "Failed to execute the GraphQL query: the call returned no response. "
-                    "A line was logged above -- a warning, or an error when the server was "
-                    "unreachable or unresponsive -- re-run with -vvv to see the reason itself."
-                )
+                # The lookup plugin and `query_graphql` show this message as it is, so it names the cause.
+                raise QueryExecutionError(f"Failed to execute the GraphQL query: {describe_error(exc)}") from exc
 
             if any(key.endswith(("Create", "Update", "Delete")) for key in response):
                 # Handle mutation response
@@ -1925,11 +1839,9 @@ if HAS_INFRAHUBCLIENT:
             """
             try:
                 node = self.wrapper.fetch_branch(name=name)
-            # TODO: Until https://github.com/opsmill/infrahub-sdk-python/issues/269
+            except BranchNotFoundError:
+                return None
             except Exception as exc:
-                if exc.__class__ == BranchNotFoundError:
-                    return None
-
                 self._handle_errors(
                     f"An error occurred while retrieving InfrahubBranch {name} due to {exc.__class__} {exc}"
                 )

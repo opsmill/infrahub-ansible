@@ -12,10 +12,12 @@ from typing import Any
 from ansible.errors import AnsibleError
 from ansible.plugins.action import ActionBase
 from ansible.utils.display import Display
+from ansible_collections.opsmill.infrahub.plugins.module_utils.exception import is_node_absence
 from ansible_collections.opsmill.infrahub.plugins.module_utils.infrahub_utils import (
     HAS_INFRAHUBCLIENT,
     InfrahubclientWrapper,
 )
+from ansible_collections.opsmill.infrahub.plugins.plugin_utils.errors import ansible_error
 
 
 class ActionModule(ActionBase):
@@ -103,15 +105,9 @@ class ActionModule(ActionBase):
             )
             Display().v("Fetch Artifacts")
             artifact_result: dict[str, Any] = client.fetch_single_artifact(filters=filters)
-
-            # Better error handling
-            if not artifact_result:
-                return {
-                    "failed": True,
-                    "msg": failure_msg,
-                }
-
         except Exception as exp:
-            raise AnsibleError(str(exp)) from exp
+            if is_node_absence(exp):
+                return {"failed": True, "msg": failure_msg}
+            raise ansible_error(exp) from exp
 
         return artifact_result

@@ -30,15 +30,18 @@ defined in `plugins/module_utils/infrahub_utils.py`.
   stateful modules, and the `InfrahubBaseProcessor` /
   `InfrahubNodesProcessor` / `InfrahubQueryProcessor` classes for the inventory
   and lookup plugins.
-- SDK exceptions are mapped to Ansible errors in one place via
+- Superseded by [ADR-0006](0006-wrapper-lets-sdk-errors-through.md) on
+  2026-12-02: ~~SDK exceptions are mapped to Ansible errors in one place via
   `handle_infrahub_exceptions_decorator` (`plugins/module_utils/exception.py`),
-  not at each call site.
+  not at each call site.~~ The wrapper now lets SDK errors through unchanged.
+  Where applicable, action plugins use `is_node_absence` for missing nodes and
+  `describe_error` for other failures; ADR-0006 details the other call sites.
 
 ## Consequences
 
 - A single seam absorbs SDK API changes; call sites stay stable.
-- New plugins inherit consistent credential handling, branch awareness, and
-  error mapping for free. Usage is documented in
+- New plugins inherit consistent credential handling and branch awareness for
+  free. Error mapping is no longer part of the wrapper (see ADR-0006). Usage is documented in
   [../knowledge/infrahub-sdk-usage.md](../knowledge/infrahub-sdk-usage.md) and
   the overall data flow in [../knowledge/architecture.md](../knowledge/architecture.md).
 - The wrapper is shared core code (~1500 lines); changes to it affect every

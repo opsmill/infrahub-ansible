@@ -267,13 +267,21 @@ def _ensure_object_absent(kind, data):
 
 ## Error Handling
 
-The `handle_infrahub_exceptions_decorator` in `module_utils/exception.py` wraps SDK calls:
+Wrapper calls that fail without local handling raise SDK errors unchanged; the wrapper does not log them. The plugin
+reports the error once, using `module_utils/exception.py` and `plugin_utils/errors.py`:
 
-- `GraphQLError` → extracts error messages from response
-- `SchemaNotFoundError` → "Schema not found" error
-- `BranchNotFoundError` → "Branch not found" error
-- `ServerNotReachableError` / `ServerNotResponsiveError` → connectivity errors
-- Generic `Exception` → fallback with traceback
+- `is_node_absence(exc)` matches a missing node but excludes `NodeInvalidError`. Use it only where a missing node
+  should keep the entry point's not-found message; a missing branch or schema kind is reported with its error type.
+- `describe_error(exc)` builds `"<error type>: <error text>"` for ordinary failures and omits the query from
+  `GraphQLError` descriptions.
+- Action plugins and the lookup call `ansible_error(exc)` from `plugin_utils/errors.py`, which sets
+  `_include_cause_message = False` so ansible-core does not print the cause twice. A `QueryExecutionError` already
+  contains the processor's complete message and is passed as-is. `artifact_fetch` returns a failure result for a
+  missing artifact.
+- Modules pass a message built from the error text to `fail_json`.
+
+Example and details: [infrahub-sdk-usage.md](infrahub-sdk-usage.md#exception-handling); decision:
+[ADR-0006](../adr/0006-wrapper-lets-sdk-errors-through.md).
 
 ## Copyright Header
 

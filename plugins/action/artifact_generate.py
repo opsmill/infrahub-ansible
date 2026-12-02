@@ -16,6 +16,7 @@ from ansible_collections.opsmill.infrahub.plugins.module_utils.infrahub_utils im
     HAS_INFRAHUBCLIENT,
     InfrahubclientWrapper,
 )
+from ansible_collections.opsmill.infrahub.plugins.plugin_utils.errors import ansible_error
 
 
 class ActionModule(ActionBase):
@@ -93,6 +94,6 @@ class ActionModule(ActionBase):
             Display().v("Triggering Artifact Regeneration")
             result = client.generate_artifact(filters=filters, target_id=target_id, branch=branch)
         except Exception as exp:
-            raise AnsibleError(str(exp)) from exp
+            raise ansible_error(exp) from exp
 
         return result

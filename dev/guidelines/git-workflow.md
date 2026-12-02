@@ -4,21 +4,20 @@
 
 | Branch | Purpose |
 |--------|---------|
-| `develop` | Active development — PRs target here |
-| `stable` | Release branch — merged from develop for releases |
+| `stable` | Main development branch — PRs target here |
 
 ## PR Conventions
 
-- PRs target `develop` unless they are hotfixes for `stable`
-- CI runs on every PR to `develop`: linting, sanity tests, unit tests
-- CI runs on every PR to `stable`: same checks plus documentation build and publish checks
+- PRs target `stable` and carry one release-intent label: `changes/major`, `changes/minor`, or `changes/patch`.
+- A PR marked `ci/skip-changelog` is exempt from the release-intent label and does not change the next version.
+- CI runs linting, sanity tests, unit tests, documentation checks, and release-label checks on PRs to `stable`.
 
 ## CI Workflows
 
 | Trigger | Workflow | What runs |
 |---------|----------|-----------|
-| PR to `develop` | `trigger-pr-develop.yml` | Linter + Ansible tests |
 | PR to `stable` | `trigger-pr-stable.yml` | Linter + Ansible tests + changelog/docs |
+| PR to `stable` | `release-label-check.yml` | Release-intent label policy |
 | Dispatched on `stable` | `trigger-push-stable.yml` | Version bump + changelog → opens the release PR |
 | Push to docs on `stable` | `trigger-push-docs-stable.yml` | Docs sync |
 | Merge of the release PR | `release-publish.yml` | Tag + publish the GitHub Release |
@@ -51,7 +50,7 @@ opens a `chore(release):` pull request with the result.
 The collection version is tracked in `galaxy.yml`:
 
 ```yaml
-version: 1.7.0
+version: 1.9.0
 ```
 
 Note: `pyproject.toml` has its own version field, but `galaxy.yml` is the source of truth for the Ansible Galaxy published version.
