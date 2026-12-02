@@ -267,13 +267,19 @@ def _ensure_object_absent(kind, data):
 
 ## Error Handling
 
-The `handle_infrahub_exceptions_decorator` in `module_utils/exception.py` wraps SDK calls:
+`InfrahubclientWrapper` raises SDK errors unchanged and logs nothing. The plugin catches the error and
+reports it once, using `module_utils/exception.py`:
 
-- `GraphQLError` → extracts error messages from response
-- `SchemaNotFoundError` → "Schema not found" error
-- `BranchNotFoundError` → "Branch not found" error
-- `ServerNotReachableError` / `ServerNotResponsiveError` → connectivity errors
-- Generic `Exception` → fallback with traceback
+- `is_absence(exc)`: true for `NodeNotFoundError`, `BranchNotFoundError` and `SchemaNotFoundError`, false
+  for `NodeInvalidError` and every other error. Test it first, because the three classes are subclasses of
+  `GraphQLError`. An absence gets the plugin's not-found message.
+- `describe_error(exc)`: `"<error type>: <error text>"`, for every other error.
+- Action plugins and the lookup raise `AnsibleError(describe_error(exc))` from the original error and set
+  `_include_cause_message = False` on it, so that ansible-core does not print the cause twice.
+- Modules pass a message built from the error text to `fail_json`.
+
+Example and details: [infrahub-sdk-usage.md](infrahub-sdk-usage.md#exception-handling); decision:
+[ADR-0006](../adr/0006-wrapper-lets-sdk-errors-through.md).
 
 ## Copyright Header
 

@@ -152,7 +152,10 @@ after the change.
   and its text in the warning for each kind that failed.
 - **FR-005**: The messages that the `node`, `branch` and `schema` modules pass to `fail_json` MUST be unchanged. A
   failure that a module does not catch is reported by Ansible as a module failure; its error type changes from
-  `Exception` to the SDK's class, and its text is unchanged.
+  `Exception` to the SDK's class, and its text is unchanged. One message changes: the `branch` module's
+  lookup-failure message prints the error class, so it now names the SDK class (for example
+  `<class 'infrahub_sdk.exceptions.base.ServerNotReachableError'>`) where it printed `<class 'Exception'>`; its error
+  text is unchanged.
 - **FR-006**: A failure MUST appear once in the operator's output at default verbosity, in the message of the plugin
   that handles it. The wrapper MUST NOT log failures itself. Debugging detail, such as the parameters of the failed
   call, MUST stay available at `-vvv`.

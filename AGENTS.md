@@ -15,7 +15,7 @@ This file is the portable router: repo-wide facts every agent needs up front. De
 |-----------|-------------|
 | Python | >=3.11, <3.15 |
 | ansible-core | >=2.19.0 |
-| infrahub-sdk | >=1.19.0, <2.0 |
+| infrahub-sdk | >=1.24.0, <2.0 |
 | Linter/Formatter | Ruff (pinned in pyproject.toml) |
 | Tests | pytest, ansible-test sanity (Docker-based) |
 | Docs | Docusaurus + Jinja2 generation |

@@ -21,7 +21,10 @@ Use `InfrahubClientSync` exclusively. The async `InfrahubClient` is never used.
 - `InfrahubclientWrapper` constructs and holds an `InfrahubClientSync`; all
   wrapper methods block until completion.
 - The `infrahub-sdk` dependency is pinned `>=1.19.0,<2.0` with the `[all]` extras,
-  which include synchronous support.
+  which include synchronous support. Since
+  [ADR-0006](0006-wrapper-lets-sdk-errors-through.md) the pin is
+  `>=1.24.0,<2.0` without the `[all]` extra; the core package includes
+  `InfrahubClientSync`.
 - No plugin defines `async def` entry points or runs an event loop.
 
 ## Consequences

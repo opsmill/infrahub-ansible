@@ -1,6 +1,23 @@
 <!--
 Sync Impact Report
 ===================
+Version change: 1.1.0 → 1.2.0 (MINOR: Principle IV guidance changed; no principle added or removed)
+Date: 2026-12-02
+Modified principles: Principle IV, "Exception handling" line. The client wrapper
+  no longer maps SDK exceptions through handle_infrahub_exceptions_decorator,
+  which is deleted. It lets SDK errors through; plugins classify them with
+  is_absence and describe_error. Recorded in dev/adr/0006-wrapper-lets-sdk-errors-through.md,
+  which supersedes the error-mapping bullet of ADR-0002.
+Added sections: None
+Removed sections: None
+Templates requiring updates:
+  - .specify/templates/plan-template.md — ✅ compatible
+  - .specify/templates/spec-template.md — ✅ compatible
+  - .specify/templates/tasks-template.md — ✅ compatible
+Follow-up TODOs: None
+
+Previous report
+---------------
 Version change: 1.0.0 → 1.1.0 (MINOR: new Boundaries/Never section + doc-accuracy guardrail added; no principle redefinitions or removals)
 Modified principles: Principle V (Documentation Accuracy guardrail added); Principles I–IV unchanged
 Staleness fixes (reconciled against AGENTS.md Tech Stack table):
@@ -60,7 +77,7 @@ All Infrahub API access is mediated through a single abstraction:
 - **InfrahubclientWrapper**: All API calls go through this wrapper — never call `InfrahubClientSync` directly from modules or action plugins
 - **Conditional imports**: `try/except ImportError` with `HAS_INFRAHUBCLIENT` flag; runtime check before any SDK use. This allows `ansible-doc` and sanity tests to parse files without the SDK installed
 - **Sync-only**: Use `InfrahubClientSync`, never the async `InfrahubClient`
-- **Exception handling**: `handle_infrahub_exceptions_decorator` maps SDK exceptions (`GraphQLError`, `SchemaNotFoundError`, `BranchNotFoundError`, `ServerNotReachableError`) to Ansible error messages
+- **Exception handling**: The wrapper lets SDK errors through unchanged and logs nothing. Each plugin reports a failure once: an absence (`is_absence`) with its not-found message, any other error with `describe_error` (`"<error type>: <error text>"`), both from `plugins/module_utils/exception.py`. See [ADR-0006](adr/0006-wrapper-lets-sdk-errors-through.md)
 - **Environment variable fallbacks**: `INFRAHUB_ADDRESS` for api_endpoint, `INFRAHUB_API_TOKEN` for token
 - **Token security**: `no_log=True` on all token parameters
 
@@ -116,4 +133,4 @@ These are constitutional non-negotiables (they mirror, and are binding over, the
 - Use `dev/guides/creating-a-module.md` as the runtime development guide for new modules
 - Complexity beyond these established patterns must be justified with documented rationale
 
-**Version**: 1.1.0 | **Ratified**: 2026-02-25 | **Last Amended**: 2026-06-29
+**Version**: 1.2.0 | **Ratified**: 2026-02-25 | **Last Amended**: 2026-12-02

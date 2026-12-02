@@ -82,7 +82,7 @@ Check at runtime before using:
 | `module_utils/infrahub_utils.py` | `InfrahubclientWrapper`, `InfrahubModule`, `InfrahubNodesProcessor`, `InfrahubQueryProcessor`, `INFRAHUB_ARG_SPEC` |
 | `module_utils/node.py` | `NodeModule` — node create/update/delete |
 | `module_utils/branch.py` | `BranchModule` — branch create/delete |
-| `module_utils/exception.py` | `handle_infrahub_exceptions_decorator` — SDK error mapping |
+| `module_utils/exception.py` | `is_absence`, `describe_error` — classify SDK errors, which the wrapper raises unchanged |
 | `module_utils/projection.py` | `NodeProjection` — user node spec to the SDK's include/exclude arguments |
 | `module_utils/peers.py` | `PeerWarmer`, `RefillLedger` — bounded peer loading for nested paths |
 | `module_utils/metrics.py` | `RequestCounter` — SDK recorder counting HTTP round-trips for the run-cost report |

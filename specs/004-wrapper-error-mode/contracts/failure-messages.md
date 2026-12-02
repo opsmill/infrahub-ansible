@@ -21,7 +21,8 @@ Wording outside `<description>` is kept from today, except where a row says "cha
 | `artifact_generate` | Warning from the wrapper, then `No artifact found for target '<id>' with filters: …` | `<description>` |
 | `artifact_generate`, generate request fails | `Failed to trigger artifact regeneration for definition '<id>': <text>` | `Failed to trigger artifact regeneration for definition '<id>': <description>` |
 | `object_file_fetch` | Warning from the wrapper, then `Failed to fetch <kind> node (id=<id>). Check Infrahub server logs or run with -vvv for details.` | `<description>` |
-| `node`, `branch`, `schema` modules | Message built from the error's text | Unchanged |
+| `node`, `branch`, `schema` modules | Message built from the error's text | Unchanged, except the next row |
+| `branch` module, branch lookup fails | `An error occurred while retrieving InfrahubBranch <name> due to <class 'Exception'> <text>` | Changed: `An error occurred while retrieving InfrahubBranch <name> due to <class '<SDK error class>'> <text>`, for example `<class 'infrahub_sdk.exceptions.base.ServerNotReachableError'>` |
 
 ## Absence
 
