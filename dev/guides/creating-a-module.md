@@ -146,11 +146,12 @@ from typing import Any
 from ansible.errors import AnsibleError
 from ansible.plugins.action import ActionBase
 from ansible.utils.display import Display
-from ansible_collections.opsmill.infrahub.plugins.module_utils.connection import ConnectionOptionsError, connect_infrahub
+from ansible_collections.opsmill.infrahub.plugins.module_utils.connection import connect_infrahub
 from ansible_collections.opsmill.infrahub.plugins.module_utils.infrahub_utils import (
     HAS_INFRAHUBCLIENT,
     InfrahubclientWrapper,
 )
+from ansible_collections.opsmill.infrahub.plugins.plugin_utils.errors import ansible_error
 
 
 class ActionModule(ActionBase):
@@ -177,19 +178,11 @@ class ActionModule(ActionBase):
         try:
             Display().v("Initializing Infrahub Client")
             connection = connect_infrahub(args, factory=InfrahubclientWrapper, display=Display())
-        except ConnectionOptionsError as exc:
-            raise AnsibleError(str(exc)) from exc
-        client = connection.wrapper
-
-        # Module-specific args
-        # my_param = args.get("my_param")
-
-        try:
-            # Replace this placeholder with the call that populates result.
-            pass
-
-        except Exception as exp:
-            raise AnsibleError(str(exp)) from exp
+            client = connection.wrapper
+            # Read module-specific arguments and populate result with the client's response.
+            # result = client.some_method(...)
+        except Exception as exc:
+            raise ansible_error(exc) from exc
 
         return result
 ```
