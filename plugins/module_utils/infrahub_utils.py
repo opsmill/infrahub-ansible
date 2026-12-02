@@ -4,6 +4,7 @@ __metaclass__ = type
 
 import base64
 import hashlib
+import json
 import traceback
 from copy import deepcopy
 from dataclasses import dataclass, field
@@ -11,6 +12,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 from ansible.module_utils.basic import env_fallback
+from ansible_collections.opsmill.infrahub.plugins.module_utils.exception import describe_error
 from ansible_collections.opsmill.infrahub.plugins.module_utils.metrics import RequestCounter, request_count
 from ansible_collections.opsmill.infrahub.plugins.module_utils.peers import PeerWarmer, RefillLedger
 from ansible_collections.opsmill.infrahub.plugins.module_utils.projection import NodeProjection
@@ -173,12 +175,13 @@ if HAS_INFRAHUBCLIENT:
                 kind="CoreArtifact",
                 filters=filters,
                 branch=branch,
+                raise_when_missing=True,
             )
-            resp = self.client._get(url=f"{self.client.address}/api/storage/object/{node.storage_id.value}")
+            content = self.client.object_store.get(identifier=node.storage_id.value)
             if node.content_type.value == "application/json":
-                result["json"] = resp.json()
+                result["json"] = json.loads(content)
             else:
-                result["text"] = resp.text
+                result["text"] = content
 
             return result
 
@@ -238,7 +241,8 @@ if HAS_INFRAHUBCLIENT:
             except Exception as exc:
                 result["failed"] = True
                 result["msg"] = (
-                    f"Failed to trigger artifact regeneration for definition '{result['definition_id']}': {exc}"
+                    f"Failed to trigger artifact regeneration for definition '{result['definition_id']}': "
+                    f"{describe_error(exc)}"
                 )
                 return result
 
@@ -1703,37 +1707,8 @@ if HAS_INFRAHUBCLIENT:
             try:
                 response = self.wrapper.execute_graphql(query=query_str, variables=variables)
             except Exception as exc:
-                # Defensive: the client wrapper's exception decorator only re-raises for
-                # a caller that built the wrapper without a Display. Both shipped plugins
-                # pass one, so their failures are logged, come back as None, and land in
-                # the `if not response:` branch below rather than here.
-                #
-                # For the callers that do reach here, name the cause and chain it. The
-                # lookup plugin re-raises whatever comes out of here as
-                # `AnsibleError(str(exc))`, so a message built only from the query text is
-                # the entirety of what a playbook author sees -- the status code, the
-                # GraphQL error list or the timeout that explains the failure never
-                # reached them. Unwrap first: the decorator hands a Display-less caller
-                # the SDK error boxed in a bare `Exception`, and naming that box reports
-                # the type as "Exception".
-                cause = exc
-                raise Exception(f"Failed to execute the GraphQL query: {type(cause).__name__}: {cause}") from cause
-
-            if not response:
-                # Not an empty result set: `handle_infrahub_exceptions` logs and returns
-                # None rather than raising whenever a Display is attached, which every
-                # plugin does. So a failed call arrives here as nothing at all, and what
-                # reached the operator is a single line -- a warning for most failures,
-                # but `display.error` when the server was unreachable or unresponsive.
-                # That line only carries the reason on the `GraphQLError` path; the
-                # others keep it behind `display.verbose(..., caplevel=2)`, so -vvv.
-                # Point at both, instead of blaming the query or promising a reason that
-                # may not be on screen.
-                raise Exception(
-                    "Failed to execute the GraphQL query: the call returned no response. "
-                    "A line was logged above -- a warning, or an error when the server was "
-                    "unreachable or unresponsive -- re-run with -vvv to see the reason itself."
-                )
+                # The lookup plugin and `query_graphql` show this message as it is, so it names the cause.
+                raise Exception(f"Failed to execute the GraphQL query: {describe_error(exc)}") from exc
 
             if any(key.endswith(("Create", "Update", "Delete")) for key in response):
                 # Handle mutation response

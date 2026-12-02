@@ -12,6 +12,7 @@ from typing import Any
 from ansible.errors import AnsibleError
 from ansible.plugins.action import ActionBase
 from ansible.utils.display import Display
+from ansible_collections.opsmill.infrahub.plugins.module_utils.exception import describe_error, is_absence
 from ansible_collections.opsmill.infrahub.plugins.module_utils.infrahub_utils import (
     HAS_INFRAHUBCLIENT,
     InfrahubclientWrapper,
@@ -103,15 +104,15 @@ class ActionModule(ActionBase):
             )
             Display().v("Fetch Artifacts")
             artifact_result: dict[str, Any] = client.fetch_single_artifact(filters=filters)
-
-            # Better error handling
-            if not artifact_result:
+        except Exception as exp:
+            if is_absence(exp):
                 return {
                     "failed": True,
                     "msg": failure_msg,
                 }
-
-        except Exception as exp:
-            raise AnsibleError(str(exp)) from exp
+            error = AnsibleError(describe_error(exp))
+            # The message already names the cause; without this, Ansible appends the cause's text a second time.
+            error._include_cause_message = False
+            raise error from exp
 
         return artifact_result

@@ -12,6 +12,7 @@ from typing import Any
 from ansible.errors import AnsibleError
 from ansible.plugins.action import ActionBase
 from ansible.utils.display import Display
+from ansible_collections.opsmill.infrahub.plugins.module_utils.exception import describe_error
 from ansible_collections.opsmill.infrahub.plugins.module_utils.infrahub_utils import (
     HAS_INFRAHUBCLIENT,
     InfrahubclientWrapper,
@@ -93,6 +94,9 @@ class ActionModule(ActionBase):
             Display().v("Triggering Artifact Regeneration")
             result = client.generate_artifact(filters=filters, target_id=target_id, branch=branch)
         except Exception as exp:
-            raise AnsibleError(str(exp)) from exp
+            error = AnsibleError(describe_error(exp))
+            # The message already names the cause; without this, Ansible appends the cause's text a second time.
+            error._include_cause_message = False
+            raise error from exp
 
         return result

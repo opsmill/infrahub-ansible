@@ -14,6 +14,7 @@ from typing import Any
 from ansible.errors import AnsibleError
 from ansible.plugins.action import ActionBase
 from ansible.utils.display import Display
+from ansible_collections.opsmill.infrahub.plugins.module_utils.exception import describe_error, is_absence
 from ansible_collections.opsmill.infrahub.plugins.module_utils.infrahub_utils import (
     HAS_INFRAHUBCLIENT,
     TEXT_MIME_TYPES,
@@ -87,12 +88,6 @@ class ActionModule(ActionBase):
                 hfid=hfid,
                 branch=branch,
             )
-            if result_tuple is None:
-                identifier = node_id or hfid
-                raise AnsibleError(
-                    f"Failed to fetch {kind} node (id={identifier}). "
-                    "Check Infrahub server logs or run with -vvv for details."
-                )
             node, content = result_tuple
 
             # Validate the kind inherits from CoreFileObject via schema introspection
@@ -105,7 +100,14 @@ class ActionModule(ActionBase):
         except AnsibleError:
             raise
         except Exception as exp:
-            raise AnsibleError(str(exp)) from exp
+            if is_absence(exp):
+                identifier = node_id or hfid
+                error = AnsibleError(f"{kind} node (id={identifier}) not found")
+            else:
+                error = AnsibleError(describe_error(exp))
+            # The message is complete; without this, Ansible appends the cause's text to it.
+            error._include_cause_message = False
+            raise error from exp
 
         # Resolve dest path
         resolved_dest = None

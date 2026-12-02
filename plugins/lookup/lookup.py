@@ -99,6 +99,7 @@ from typing import Any
 from ansible.errors import AnsibleError, AnsibleLookupError
 from ansible.plugins.lookup import LookupBase
 from ansible.utils.display import Display
+from ansible_collections.opsmill.infrahub.plugins.module_utils.exception import describe_error
 from ansible_collections.opsmill.infrahub.plugins.module_utils.infrahub_utils import (
     HAS_INFRAHUBCLIENT,
     InfrahubclientWrapper,
@@ -178,6 +179,11 @@ class LookupModule(LookupBase):
                     results.extend(response[kind].get("edges", []))
 
         except Exception as exc:
-            raise AnsibleError(str(exc)) from exc
+            # The query processor raises a bare `Exception` whose text already names the cause. Any other error,
+            # for example from the client wrapper, is named with its type.
+            error = AnsibleError(str(exc) if type(exc) is Exception else describe_error(exc))
+            # The message already names the cause; without this, Ansible appends the cause's text a second time.
+            error._include_cause_message = False
+            raise error from exc
 
         return results

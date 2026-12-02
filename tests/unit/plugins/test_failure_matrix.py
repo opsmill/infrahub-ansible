@@ -8,17 +8,27 @@ harness the matrix tests use:
 - `captured_display`: a fixture that records every line Ansible's `Display` prints;
 - `assert_reported_once`: checks that the cause appears exactly once and that the token appears nowhere.
 
-The self-tests at the end pin the SDK error type of each failure and the helper's counting rule.
+The matrix tests check the lookup plugin and the action plugins against those rows, including the absence rows and
+the answers of the artifact storage endpoint. The self-tests pin the SDK error type of each failure and the helper's counting rule.
 """
 
 from __future__ import annotations
 
+import json
+import re
 from dataclasses import dataclass, field
-from typing import TYPE_CHECKING
-from unittest.mock import patch
+from typing import TYPE_CHECKING, Any
+from unittest.mock import MagicMock, patch
 
 import httpx
 import pytest
+from ansible.errors import AnsibleError
+from ansible_collections.opsmill.infrahub.plugins.action import artifact_fetch as artifact_fetch_action
+from ansible_collections.opsmill.infrahub.plugins.action import artifact_generate as artifact_generate_action
+from ansible_collections.opsmill.infrahub.plugins.action import object_file_fetch as object_file_fetch_action
+from ansible_collections.opsmill.infrahub.plugins.action import query_graphql as query_graphql_action
+from ansible_collections.opsmill.infrahub.plugins.lookup.lookup import LookupModule
+from ansible_collections.opsmill.infrahub.plugins.module_utils import infrahub_utils as iu
 from ansible_collections.opsmill.infrahub.plugins.module_utils.exception import describe_error
 from infrahub_sdk import Config, InfrahubClientSync
 from infrahub_sdk.exceptions import (
@@ -27,9 +37,12 @@ from infrahub_sdk.exceptions import (
     ServerNotReachableError,
     ServerNotResponsiveError,
 )
+from infrahub_sdk.schema import NodeSchema
+from infrahub_sdk.schema.main import BranchSchema
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterator
+    from types import ModuleType
 
 ADDRESS = "http://infrahub.failure-matrix.test"
 # A fake token. The matrix tests check that it appears nowhere in a message or the output.
@@ -180,3 +193,270 @@ def test_assert_reported_once_accepts_one_occurrence():
 def test_assert_reported_once_rejects(message, output):
     with pytest.raises(AssertionError):
         assert_reported_once(message, output, "GraphQLError: boom")
+
+
+# Matrix: the lookup plugin and the action plugins.
+#
+# Each plugin runs against the mock Infrahub with the real client wrapper. The actions get their address and token
+# from the task arguments, so only `ActionBase.run` is patched. The node kinds the actions read are put in the SDK's
+# schema cache first, so that the first request is the GraphQL query: the failure then reaches the plugin as the SDK
+# error the `failure` fixture declares, and not as an error of the schema download.
+
+TARGET_ID = "target-1"
+ARTIFACT_NAME = "startup-config"
+ARTIFACT_ID = "artifact-1"
+DEFINITION_ID = "definition-1"
+STORAGE_ID = "storage-1"
+STORAGE_URL = f"{ADDRESS}/api/storage/object/{STORAGE_ID}"
+FILE_KIND = "NetworkCircuitContract"
+FILE_NODE_ID = "file-node-1"
+GRAPHQL_URL = re.compile(rf"^{re.escape(ADDRESS)}/graphql.*")
+
+CACHED_SCHEMAS = [
+    {
+        "name": "Artifact",
+        "namespace": "Core",
+        "attributes": [
+            {"name": "name", "kind": "Text"},
+            {"name": "storage_id", "kind": "Text", "optional": True},
+            {"name": "content_type", "kind": "Text"},
+        ],
+        "relationships": [
+            {"name": "object", "peer": "CoreArtifactTarget", "cardinality": "one", "optional": False},
+            {"name": "definition", "peer": "CoreArtifactDefinition", "cardinality": "one", "optional": False},
+        ],
+    },
+    {"name": "ArtifactTarget", "namespace": "Core", "attributes": [{"name": "name", "kind": "Text"}]},
+    {"name": "ArtifactDefinition", "namespace": "Core", "attributes": [{"name": "name", "kind": "Text"}]},
+    {
+        "name": "CircuitContract",
+        "namespace": "Network",
+        "inherit_from": ["CoreFileObject"],
+        "attributes": [
+            {"name": "file_name", "kind": "Text"},
+            {"name": "file_type", "kind": "Text"},
+        ],
+    },
+]
+
+
+def _seeded_wrapper(**kwargs: object) -> iu.InfrahubclientWrapper:
+    """The real client wrapper, with the node kinds the actions read already in the SDK's schema cache."""
+    wrapper = iu.InfrahubclientWrapper(**kwargs)
+    nodes = {}
+    for schema in CACHED_SCHEMAS:
+        api_schema = NodeSchema(**schema).convert_api()
+        nodes[api_schema.kind] = api_schema
+    wrapper.client.schema.cache["main"] = BranchSchema(hash="failure-matrix", nodes=nodes)
+    return wrapper
+
+
+def _run_action(module: ModuleType, args: dict[str, Any]) -> dict[str, Any]:
+    """Run an action plugin's `ActionModule.run` against the mock Infrahub, as a task with these arguments."""
+    task = MagicMock()
+    task.args = {"api_endpoint": ADDRESS, "token": FAKE_TOKEN, "timeout": 1, "branch": "main", **args}
+    action = module.ActionModule.__new__(module.ActionModule)
+    action._task = task
+    action._connection = MagicMock()
+    action._play_context = MagicMock()
+    action._loader = MagicMock()
+    action._templar = MagicMock()
+    action._shared_loader_obj = MagicMock()
+    with (
+        patch("ansible.plugins.action.ActionBase.run", return_value={}),
+        patch.object(module, "InfrahubclientWrapper", _seeded_wrapper),
+    ):
+        return action.run()
+
+
+def _sdk_cause(error: BaseException) -> BaseException:
+    """The first error in the `__cause__` chain that the SDK or httpx raised."""
+    cause: BaseException | None = error
+    while cause is not None and type(cause) in {AnsibleError, Exception}:
+        cause = cause.__cause__
+    assert cause is not None, f"no SDK error is chained to {error!r}"
+    return cause
+
+
+def _artifact_response(edges: list[dict[str, Any]]) -> dict[str, Any]:
+    return {"data": {"CoreArtifact": {"count": len(edges), "edges": edges}}}
+
+
+def _artifact_edge(content_type: str) -> dict[str, Any]:
+    return {
+        "node": {
+            "id": ARTIFACT_ID,
+            "__typename": "CoreArtifact",
+            "display_label": ARTIFACT_NAME,
+            "hfid": None,
+            "name": {"value": ARTIFACT_NAME},
+            "storage_id": {"value": STORAGE_ID},
+            "content_type": {"value": content_type},
+            "object": {"node": {"id": TARGET_ID, "__typename": "CoreArtifactTarget", "display_label": "target"}},
+            "definition": {
+                "node": {"id": DEFINITION_ID, "__typename": "CoreArtifactDefinition", "display_label": "definition"}
+            },
+        }
+    }
+
+
+ARTIFACT_BY_NAME = {"artifact_name": ARTIFACT_NAME, "target_id": TARGET_ID}
+ARTIFACT_NOT_FOUND = f"Unable to find '{ARTIFACT_NAME}' for '{TARGET_ID}'."
+
+
+def test_lookup_failure_names_the_cause(failure, captured_display):
+    with pytest.raises(AnsibleError) as excinfo:
+        LookupModule().run(terms=[], query="query { nope }", api_endpoint=ADDRESS, token=FAKE_TOKEN, timeout=1)
+
+    cause = describe_error(_sdk_cause(excinfo.value))
+    assert isinstance(_sdk_cause(excinfo.value), failure.error_type)
+    assert str(excinfo.value) == f"Failed to execute the GraphQL query: {cause}"
+    assert "-vvv" not in str(excinfo.value)
+    assert_reported_once(str(excinfo.value), captured_display.output, cause)
+
+
+def test_query_graphql_failure_names_the_cause(failure, captured_display):
+    with pytest.raises(AnsibleError) as excinfo:
+        _run_action(query_graphql_action, {"query": "query { nope }"})
+
+    cause = describe_error(_sdk_cause(excinfo.value))
+    assert isinstance(_sdk_cause(excinfo.value), failure.error_type)
+    assert str(excinfo.value) == f"Failed to execute the GraphQL query: {cause}"
+    assert "-vvv" not in str(excinfo.value)
+    assert_reported_once(str(excinfo.value), captured_display.output, cause)
+
+
+def test_query_graphql_wrapper_error_is_named(captured_display):
+    """An error outside the query processor, here from the wrapper constructor, is named with its type."""
+    with (
+        patch.object(iu.InfrahubclientWrapper, "__init__", side_effect=ValueError("bad wrapper argument")),
+        pytest.raises(AnsibleError) as excinfo,
+    ):
+        _run_action(query_graphql_action, {"query": "query { nope }"})
+
+    assert str(excinfo.value) == "ValueError: bad wrapper argument"
+    assert_reported_once(str(excinfo.value), captured_display.output, "ValueError: bad wrapper argument")
+
+
+def test_artifact_fetch_failure_names_the_cause(failure, captured_display):
+    with pytest.raises(AnsibleError) as excinfo:
+        _run_action(artifact_fetch_action, ARTIFACT_BY_NAME)
+
+    cause = describe_error(_sdk_cause(excinfo.value))
+    assert isinstance(_sdk_cause(excinfo.value), failure.error_type)
+    assert str(excinfo.value) == cause
+    assert "Unable to find" not in str(excinfo.value)
+    assert_reported_once(str(excinfo.value), captured_display.output, cause)
+
+
+def test_artifact_fetch_absence_keeps_the_not_found_message(httpx_mock, captured_display):
+    httpx_mock.add_response(url=GRAPHQL_URL, json=_artifact_response([]))
+
+    result = _run_action(artifact_fetch_action, ARTIFACT_BY_NAME)
+
+    assert result == {"failed": True, "msg": ARTIFACT_NOT_FOUND}
+    assert_reported_once(result["msg"], captured_display.output, ARTIFACT_NOT_FOUND)
+
+
+def test_artifact_generate_failure_names_the_cause(failure, captured_display):
+    with pytest.raises(AnsibleError) as excinfo:
+        _run_action(artifact_generate_action, ARTIFACT_BY_NAME)
+
+    cause = describe_error(_sdk_cause(excinfo.value))
+    assert isinstance(_sdk_cause(excinfo.value), failure.error_type)
+    assert str(excinfo.value) == cause
+    assert "No artifact found" not in str(excinfo.value)
+    assert_reported_once(str(excinfo.value), captured_display.output, cause)
+
+
+def test_artifact_generate_absence_keeps_the_not_found_message(httpx_mock, captured_display):
+    httpx_mock.add_response(url=GRAPHQL_URL, json=_artifact_response([]))
+
+    result = _run_action(artifact_generate_action, ARTIFACT_BY_NAME)
+
+    assert result["failed"] is True
+    assert result["msg"].startswith(f"No artifact found for target '{TARGET_ID}' with filters: ")
+    assert_reported_once(result["msg"], captured_display.output, result["msg"])
+
+
+def test_artifact_generate_request_failure_names_the_cause(httpx_mock, captured_display):
+    httpx_mock.add_response(url=GRAPHQL_URL, json=_artifact_response([_artifact_edge("text/plain")]))
+    httpx_mock.add_response(url=f"{ADDRESS}/api/artifact/generate/{DEFINITION_ID}?branch=main", status_code=500)
+
+    result = _run_action(artifact_generate_action, ARTIFACT_BY_NAME)
+
+    prefix = f"Failed to trigger artifact regeneration for definition '{DEFINITION_ID}': "
+    assert result["failed"] is True
+    assert result["msg"].startswith(f"{prefix}HTTPStatusError: ")
+    assert "500 Internal Server Error" in result["msg"]
+    assert_reported_once(result["msg"], captured_display.output, result["msg"].removeprefix(prefix))
+
+
+def test_object_file_fetch_failure_names_the_cause(failure, captured_display):
+    with pytest.raises(AnsibleError) as excinfo:
+        _run_action(object_file_fetch_action, {"kind": FILE_KIND, "node_id": FILE_NODE_ID})
+
+    cause = describe_error(_sdk_cause(excinfo.value))
+    assert isinstance(_sdk_cause(excinfo.value), failure.error_type)
+    assert str(excinfo.value) == cause
+    assert "-vvv" not in str(excinfo.value)
+    assert_reported_once(str(excinfo.value), captured_display.output, cause)
+
+
+def test_object_file_fetch_absence_says_not_found(httpx_mock, captured_display):
+    httpx_mock.add_response(url=GRAPHQL_URL, json={"data": {FILE_KIND: {"count": 0, "edges": []}}})
+
+    with pytest.raises(AnsibleError) as excinfo:
+        _run_action(object_file_fetch_action, {"kind": FILE_KIND, "node_id": FILE_NODE_ID})
+
+    not_found = f"{FILE_KIND} node (id={FILE_NODE_ID}) not found"
+    assert str(excinfo.value) == not_found
+    assert_reported_once(str(excinfo.value), captured_display.output, not_found)
+
+
+# Matrix: what `artifact_fetch` returns for each answer of the storage endpoint (FR-007).
+
+
+def test_artifact_fetch_parses_json_content(httpx_mock, captured_display):
+    httpx_mock.add_response(url=GRAPHQL_URL, json=_artifact_response([_artifact_edge("application/json")]))
+    httpx_mock.add_response(url=STORAGE_URL, json={"hostname": "edge-01"})
+
+    result = _run_action(artifact_fetch_action, ARTIFACT_BY_NAME)
+
+    assert result == {"json": {"hostname": "edge-01"}, "text": None}
+    assert FAKE_TOKEN not in captured_display.output
+
+
+def test_artifact_fetch_returns_text_content(httpx_mock, captured_display):
+    httpx_mock.add_response(url=GRAPHQL_URL, json=_artifact_response([_artifact_edge("text/plain")]))
+    httpx_mock.add_response(url=STORAGE_URL, text="hostname edge-01\n")
+
+    result = _run_action(artifact_fetch_action, ARTIFACT_BY_NAME)
+
+    assert result == {"json": None, "text": "hostname edge-01\n"}
+    assert FAKE_TOKEN not in captured_display.output
+
+
+@pytest.mark.parametrize(
+    ("status_code", "error_type"),
+    [(401, "AuthenticationError"), (403, "AuthenticationError"), (404, "HTTPStatusError")],
+    ids=["http_401", "http_403", "http_404"],
+)
+@pytest.mark.parametrize("content_type", ["application/json", "text/plain"], ids=["json", "text"])
+def test_artifact_fetch_storage_error_is_not_returned_as_content(
+    httpx_mock, captured_display, status_code, error_type, content_type
+):
+    error_body = {"errors": [{"message": f"storage refused with status {status_code}"}]}
+    httpx_mock.add_response(url=GRAPHQL_URL, json=_artifact_response([_artifact_edge(content_type)]))
+    httpx_mock.add_response(url=STORAGE_URL, status_code=status_code, json=error_body)
+
+    with pytest.raises(AnsibleError) as excinfo:
+        _run_action(artifact_fetch_action, ARTIFACT_BY_NAME)
+
+    cause = describe_error(_sdk_cause(excinfo.value))
+    assert type(_sdk_cause(excinfo.value)).__name__ == error_type
+    assert str(excinfo.value).startswith(f"{error_type}: ")
+    assert str(excinfo.value) == cause
+    assert_reported_once(str(excinfo.value), captured_display.output, cause)
+    # The task fails: the error body never comes back as the artifact's `json` or `text`.
+    assert json.dumps(error_body) not in str(excinfo.value)

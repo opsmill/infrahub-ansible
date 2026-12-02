@@ -96,3 +96,26 @@ tests/unit/plugins/module_utils/test_graphql_roundtrip_benchmark.py::test_single
   ERROR at setup (line 41): the fixture builds a NodeSchema with attribute kind "String"; SDK 1.24.0 validates
   attribute kinds against an enum that has no "String", so pydantic raises ValidationError. The same test passes
   with infrahub-sdk 1.20.0 (`uv run --with infrahub-sdk==1.20.0 pytest <file>`: 1 passed).
+
+## T011: test_query_processor_errors.py after the rewrite
+
+Command: `uv run pytest --collect-only -q tests/unit/plugins/module_utils/test_query_processor_errors.py`
+Run at: 2026-12-02T10:03:44+00:00
+Result: 7 tests collected (9 before)
+
+Each baseline test id and its replacement:
+
+- `test_raised_failure_keeps_its_cause_and_message` -> `test_failure_names_the_cause_and_chains_it[unexpected_error]`
+- `test_decorated_graphql_error_is_named_not_the_wrapper_stand_in` -> `test_failure_names_the_cause_and_chains_it[graphql_error]`
+  (the wrapper no longer has a decorator; the SDK error reaches the processor as it is)
+- `test_decorated_unexpected_error_keeps_its_own_type_and_cause` -> `test_failure_names_the_cause_and_chains_it[unexpected_error]`
+- `test_empty_response_says_the_call_failed_not_that_the_query_is_bad` -> removed: described the None mode;
+  `test_empty_response_is_a_valid_answer` now checks that an empty response is returned, and
+  `test_failure_message_does_not_send_the_author_to_verbose_output` checks that a failure message no longer points
+  at a logged line or at -vvv
+- `test_display_attached_failure_arrives_as_an_empty_response` -> removed: described the None mode
+- `test_display_attached_graphql_error_puts_the_reason_on_screen` -> removed: described the None mode
+- `test_display_attached_unresponsive_server_is_logged_as_an_error` -> removed: described the None mode;
+  the unresponsive server is covered by `test_failure_names_the_cause_and_chains_it[server_not_responsive]`
+- `test_typo_free_message` -> `test_typo_free_message` (unchanged)
+- `test_successful_query_is_returned_unchanged` -> `test_successful_query_is_returned_unchanged` (unchanged)
