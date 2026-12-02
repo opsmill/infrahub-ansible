@@ -1,0 +1,29 @@
+specs/004-wrapper-error-mode/tasks.md
+  s_cd182b381bfa08::t_15733341d469cc 28
+specs/004-wrapper-error-mode/test-baseline.txt
+  s_8e6b57ace427d2::t_41d2acf488856d 1-85
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "a0f29ffaffa5c66f250728023c623328fe27d4ff",
+  "prompts": {},
+  "sessions": {
+    "s_8e6b57ace427d2": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "agent-a8490dc5529451c69",
+        "model": "unknown"
+      },
+      "human_author": "Benoit Kohler <Kohler.benoit@bearchitek.com>"
+    },
+    "s_cd182b381bfa08": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "750974b5-496b-4713-9e2e-0776d1e08e2b",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Benoit Kohler <Kohler.benoit@bearchitek.com>"
+    }
+  }
+}
