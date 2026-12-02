@@ -94,7 +94,8 @@ Never run `towncrier build`, edit `CHANGELOG.md`, or bump `galaxy.yml` by hand. 
 | `plugins/module_utils/infrahub_utils.py` | Core: InfrahubclientWrapper, InfrahubModule, processors (~1500 lines) |
 | `plugins/module_utils/node.py` | NodeModule (node CRUD) |
 | `plugins/module_utils/branch.py` | BranchModule (branch CRUD) |
-| `plugins/module_utils/exception.py` | SDK exception → Ansible error mapping |
+| `plugins/module_utils/exception.py` | SDK error classification, descriptions, and query processor error type |
+| `plugins/plugin_utils/errors.py` | Build Ansible errors without repeating the chained cause |
 | `plugins/inventory/inventory.py` | Dynamic inventory plugin |
 | `plugins/lookup/lookup.py` | GraphQL lookup plugin |
 | `plugins/doc_fragments/fragments.py` | Reusable DOCUMENTATION fragments |

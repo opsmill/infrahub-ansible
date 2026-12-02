@@ -224,25 +224,24 @@ result = processor.fetch_and_process(
 
 ## Exception Handling
 
-`InfrahubclientWrapper` lets every SDK error through unchanged and logs nothing; its `display` parameter is ignored and kept so that existing callers do not change. The plugin that calls the wrapper catches the error and reports it once, using the two functions in `plugins/module_utils/exception.py`:
+`InfrahubclientWrapper` lets every SDK error through unchanged and logs nothing; its `display` parameter is ignored and kept so that existing callers do not change. The plugin that calls the wrapper catches the error and reports it once, using the helpers in `plugins/module_utils/exception.py`:
 
 - `is_absence(exc)` returns true when the requested node, branch or schema kind does not exist: `NodeNotFoundError`, `BranchNotFoundError` or `SchemaNotFoundError`. It returns false for `NodeInvalidError` (a node of the wrong kind) and every other error.
 - `describe_error(exc)` returns `"<error type>: <error text>"`, for example `ServerNotReachableError: Unable to connect to 'https://infrahub.example.com'.`
+- `is_node_absence(exc)` matches a missing node while excluding a missing branch, missing kind, and a node of the wrong kind.
 
-Test `is_absence` first: in SDK 1.24 the three absence classes are subclasses of `GraphQLError`, so a broader `except` would catch them. The pattern in an action plugin (`plugins/action/artifact_fetch.py`):
+Test for absence only around the lookup that can produce the expected not-found result. In SDK 1.24 the three absence classes are subclasses of `GraphQLError`, so a broader `except` would catch them. The pattern in `plugins/action/artifact_fetch.py` is:
 
 ```python
-from ansible_collections.opsmill.infrahub.plugins.module_utils.exception import describe_error, is_absence
+from ansible_collections.opsmill.infrahub.plugins.module_utils.exception import is_node_absence
+from ansible_collections.opsmill.infrahub.plugins.plugin_utils.errors import ansible_error
 
 try:
     artifact_result = client.fetch_single_artifact(filters=filters)
 except Exception as exp:
-    if is_absence(exp):
+    if is_node_absence(exp):
         return {"failed": True, "msg": failure_msg}  # the plugin's not-found message
-    error = AnsibleError(describe_error(exp))
-    # The message already names the cause; without this, ansible-core 2.19 appends the cause's text a second time.
-    error._include_cause_message = False
-    raise error from exp
+    raise ansible_error(exp) from exp
 ```
 
 The `node`, `branch` and `schema` modules build their `fail_json` messages from the error text, as before. The decision and its reasons are in [ADR-0006](../adr/0006-wrapper-lets-sdk-errors-through.md).

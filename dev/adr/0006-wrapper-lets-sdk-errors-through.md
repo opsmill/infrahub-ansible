@@ -49,19 +49,24 @@ unchanged.
 - `handle_infrahub_exceptions_decorator` and its helpers are deleted. The
   wrapper's `display` parameter is ignored and kept so that existing callers do
   not change. The wrapper logs nothing on failure.
-- `plugins/module_utils/exception.py` holds two functions that the plugins call
+- `plugins/module_utils/exception.py` holds the classification and description helpers that plugins call
   when they catch an error:
   - `is_absence(exc)` returns true for `NodeNotFoundError`,
     `BranchNotFoundError` and `SchemaNotFoundError`. It returns false for
     `NodeInvalidError` (a subclass of `NodeNotFoundError` that reports a node of
     the wrong kind) and for every other error.
   - `describe_error(exc)` returns `"<error type>: <error text>"`, or the type
-    alone when the text is empty.
-- Each plugin reports a failure once. An absence keeps the plugin's not-found
-  message. Any other error is reported with `describe_error`. The action
-  plugins and the lookup set `_include_cause_message = False` on the
-  `AnsibleError` they raise, so that ansible-core 2.19 does not append the
-  chained error's text a second time.
+    alone when the text is empty. GraphQL errors use only the server's error
+    messages, without echoing the query.
+  - `is_node_absence(exc)` narrows the not-found check to a node lookup. A
+    missing branch or schema kind remains a failure that names its error type.
+- Each plugin reports a failure once. A missing artifact or node keeps the
+  plugin's not-found message. Other errors use `describe_error`.
+  `plugins/plugin_utils/errors.py` sets `_include_cause_message = False` on
+  the `AnsibleError`, so ansible-core 2.19 does not append the chained cause.
+- The query processor raises `QueryExecutionError` when it has already built
+  the complete failure message. The action and lookup distinguish that class
+  from an ordinary exception raised by the wrapper.
 - `InfrahubModule._get_branch` catches `BranchNotFoundError` by class.
 - The minimum `infrahub-sdk` is 1.24.0, declared without the `[all]` extra.
   Supporting older versions would need a second absence check: before 1.24, a
