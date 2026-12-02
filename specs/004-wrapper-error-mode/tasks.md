@@ -11,8 +11,7 @@ plan D8 names the test files.
 **Organization**: The three user stories ship in one pull request, because removing the wrapper's decorator
 (Phase 2) changes every caller at once. Each story phase still ends at a checkpoint that its own tests verify.
 
-All paths are relative to the repository root
-`/Users/bkohler/automation/opsmill/ansible_collections/opsmill/infrahub`.
+All paths are relative to the repository root.
 
 ## Format: `[ID] [P?] [Story] Description`
 
@@ -26,7 +25,7 @@ All paths are relative to the repository root
 **Purpose**: Move to SDK 1.24.0 and record the test baseline before any code changes.
 
 - [X] T001 Record the test baseline: run `uv run pytest --collect-only -q tests/unit/plugins/module_utils/test_query_processor_errors.py tests/unit/plugins/module_utils/test_peers.py tests/unit/plugins/module_utils/test_fetch_and_process_resolution.py` and save the list of test ids to `specs/004-wrapper-error-mode/test-baseline.txt` (plan D8, critique E4)
-- [X] T002 Raise the SDK minimum: change `"infrahub-sdk[all]>=1.19.0,<2.0"` to `"infrahub-sdk[all]>=1.24.0,<2.0"` in `pyproject.toml`, then run `uv lock --upgrade-package infrahub-sdk` and `uv sync --group dev` so `uv.lock` resolves `infrahub-sdk` 1.24.0; confirm with `uv run python -c "import infrahub_sdk; print(infrahub_sdk.__version__)"` (amended 2026-12-02: no [all] extra; autoflake added to dev; requirements.txt declares >=1.24.0)
+- [X] T002 Raise the SDK minimum to `infrahub-sdk>=1.24.0,<2.0` without the `[all]` extra in `pyproject.toml` and `requirements.txt`; run `uv lock --upgrade-package infrahub-sdk` and `uv sync --group dev`; confirm the installed version with `uv run python -c "import infrahub_sdk; print(infrahub_sdk.__version__)"`. Add autoflake to the dev group because `invoke lint` uses it.
 - [X] T003 Run `uv run pytest tests/unit -q` on SDK 1.24.0 before any code change and record which tests fail in `specs/004-wrapper-error-mode/test-baseline.txt` (expected: tests that depend on the decorator's `GraphQLError` ordering; research R2)
 
 ---
@@ -35,8 +34,8 @@ All paths are relative to the repository root
 
 **Purpose**: The classification helpers and the wrapper with one error mode.
 
-- [X] T004 [P] Write `tests/unit/plugins/module_utils/test_exception.py`: `is_absence` is true for `NodeNotFoundError`, `BranchNotFoundError`, `SchemaNotFoundError` and false for `NodeInvalidError`, `GraphQLError`, `AuthenticationError`, `ServerNotReachableError`, `ValueError`; `describe_error` returns `"<type>: <text>"` and the type name alone when the text is empty (data-model.md rules 1-3). Construct SDK errors with the keyword arguments their 1.24 constructors require.
-- [X] T005 Rewrite `plugins/module_utils/exception.py`: keep the license header, `__future__` imports, `__metaclass__` and a conditional import of `BranchNotFoundError`, `NodeInvalidError`, `NodeNotFoundError`, `SchemaNotFoundError` from `infrahub_sdk.exceptions`; add `is_absence(exc: BaseException) -> bool` and `describe_error(exc: BaseException) -> str` per plan D2 (`is_absence` returns `False` when the import failed); delete `_handle_exc`, `handle_infrahub_exceptions`, `handle_infrahub_exceptions_decorator` and `INFRAHUBCLIENT_IMPORT_ERROR`. T004 passes.
+- [X] T004 [P] Write `tests/unit/plugins/module_utils/test_exception.py`: `is_node_absence` matches `NodeNotFoundError` but excludes `NodeInvalidError`, missing branches, and missing schemas. Check that `describe_error` names failures, keeps one line, omits GraphQL query text, and uses the type alone when text is empty. Construct SDK errors with the keyword arguments their 1.24 constructors require.
+- [X] T005 Rewrite `plugins/module_utils/exception.py`: keep the license header, `__future__` imports, `__metaclass__` and conditional SDK imports; add `is_node_absence` and `describe_error` per plan D2; delete `_handle_exc`, `handle_infrahub_exceptions`, `handle_infrahub_exceptions_decorator` and `INFRAHUBCLIENT_IMPORT_ERROR`. T004 passes.
 - [X] T006 In `plugins/module_utils/infrahub_utils.py` `InfrahubclientWrapper.__init__`: delete the loop that decorates public methods (lines 167-171) and the import of `handle_infrahub_exceptions_decorator` (line 14); keep `self.display = display` and add to the docstring that `display` is ignored and kept for compatibility (plan D1)
 - [X] T007 In `plugins/module_utils/infrahub_utils.py`: delete `unwrap_wrapped_error` (lines 80-92) and `InfrahubclientWrapper.fetch_artifacts` (lines 270-305, no caller); add a test in `tests/unit/plugins/module_utils/test_exception.py` that builds `InfrahubclientWrapper(...)` with and without `display=` and through `InfrahubclientWrapper.__new__`, makes `fetch_single_node` fail through pytest-httpx (connection error), and asserts that all three raise the same SDK error type (FR-001)
 - [X] T008 Create the failure-matrix harness in `tests/unit/plugins/test_failure_matrix.py`: pytest-httpx fixtures for the five failure types (unreachable via `httpx.ConnectError`, timeout via `httpx.ReadTimeout`, 401, 403, a GraphQL response with an `errors` list), a fake token value, a Display capture fixture, and a helper `assert_reported_once(message, captured_output, cause)` that also asserts the token appears nowhere (plan D8, critique E3)
@@ -58,16 +57,16 @@ absence cases) pass.
 
 - [X] T009 [US1] Add matrix tests to `tests/unit/plugins/test_failure_matrix.py` for the lookup plugin, `query_graphql`, `artifact_fetch`, `artifact_generate` and `object_file_fetch` (run `ActionModule.run` with `ActionBase.run` patched as `tests/unit/plugins/modules/test_object_file_fetch.py` does, and `LookupModule.run` directly), asserting the "After" messages of [contracts/failure-messages.md](contracts/failure-messages.md); add absence cases: `artifact_fetch` with no matching artifact gives `Unable to find '<name>' for '<target>'.`, `artifact_generate` gives `No artifact found for target …`, `object_file_fetch` gives `<kind> node (id=<id>) not found`
 - [X] T010 [US1] Add `artifact_fetch` storage cases to `tests/unit/plugins/test_failure_matrix.py`: the storage endpoint returns JSON content (parsed into `json`), text content (`text`), 401 and 403 (`AuthenticationError: …`), 404 (`HTTPStatusError: …`); no case returns an error body as content (FR-007)
-- [X] T011 [US1] Rewrite `tests/unit/plugins/module_utils/test_query_processor_errors.py` to the new contract: no hand-applied decorator; a failing `execute_graphql` raises `Exception("Failed to execute the GraphQL query: <description>")` chained to the SDK error; delete the tests for "the call returned no response"; record each removed test and its replacement in `specs/004-wrapper-error-mode/test-baseline.txt`
+- [X] T011 [US1] Rewrite `tests/unit/plugins/module_utils/test_query_processor_errors.py` to the new contract: no hand-applied decorator; a failing `execute_graphql` raises `QueryExecutionError("Failed to execute the GraphQL query: <description>")` chained to the SDK error; delete the tests for "the call returned no response"; record each removed test and its replacement in `specs/004-wrapper-error-mode/test-baseline.txt`
 
 ### Implementation for User Story 1
 
-- [X] T012 [US1] In `plugins/module_utils/infrahub_utils.py` `InfrahubQueryProcessor.fetch_and_process` (lines 1759-1793): the `except` raises `Exception(f"Failed to execute the GraphQL query: {describe_error(exc)}") from exc`; delete the `if not response:` branch and its comment; import `describe_error` from `exception.py` (plan D4)
+- [X] T012 [US1] In `plugins/module_utils/infrahub_utils.py` `InfrahubQueryProcessor.fetch_and_process`: the `except` raises `QueryExecutionError(f"Failed to execute the GraphQL query: {describe_error(exc)}") from exc`; delete the `if not response:` branch and its comment; import the error class and `describe_error` from `exception.py` (plan D4)
 - [X] T013 [US1] In `plugins/module_utils/infrahub_utils.py` `fetch_single_artifact` (lines 173-203): call `fetch_single_node(kind="CoreArtifact", filters=filters, branch=branch, raise_when_missing=True)`; read content with `self.client.object_store.get(identifier=node.storage_id.value)`; set `result["json"] = json.loads(content)` when `node.content_type.value == "application/json"`, otherwise `result["text"] = content` (research R7)
 - [X] T014 [US1] In `plugins/module_utils/infrahub_utils.py` `generate_artifact` (lines 205-268): keep the `_post` request with `?branch=`; change the request-failure message to `f"Failed to trigger artifact regeneration for definition '{result['definition_id']}': {describe_error(exc)}"`
-- [X] T015 [P] [US1] In `plugins/action/artifact_fetch.py`: replace the `if not artifact_result:` branch with `except Exception as exp:` that returns `{"failed": True, "msg": failure_msg}` when `is_absence(exp)` and otherwise raises `AnsibleError(describe_error(exp)) from exp`
-- [X] T016 [P] [US1] In `plugins/action/artifact_generate.py`: the `except Exception` raises `AnsibleError(describe_error(exp)) from exp`
-- [X] T017 [P] [US1] In `plugins/action/object_file_fetch.py`: delete the `if result_tuple is None:` branch; in the `except Exception as exp:` handler, raise `AnsibleError(f"{kind} node (id={identifier}) not found")` when `is_absence(exp)`, otherwise `AnsibleError(describe_error(exp))`; leave the `except AnsibleError: raise` handler and the CoreFileObject schema check (a `None` schema now means only "no schema")
+- [X] T015 [P] [US1] In `plugins/action/artifact_fetch.py`: replace the `if not artifact_result:` branch with `except Exception as exp:` that returns `{"failed": True, "msg": failure_msg}` when `is_node_absence(exp)` and otherwise raises `ansible_error(exp) from exp`
+- [X] T016 [P] [US1] In `plugins/action/artifact_generate.py`: the `except Exception` raises `ansible_error(exp) from exp`
+- [X] T017 [P] [US1] In `plugins/action/object_file_fetch.py`: look up the node before downloading, so only a `NodeNotFoundError` from the lookup becomes `"{kind} node (id={identifier}) not found"`; describe download errors and missing branches or kinds with `ansible_error(exp)`; retain the CoreFileObject schema check.
 - [X] T018 [P] [US1] In `plugins/action/query_graphql.py` and `plugins/lookup/lookup.py`: keep `raise AnsibleError(str(exc)) from exc` for exceptions from the processor (they already carry the description); for any other exception in the same `try` (for example the wrapper constructor), use `describe_error(exc)` so the type is named
 
 **Checkpoint**: T009 to T011 pass. US1 is complete.
@@ -120,10 +119,10 @@ already absent again.
 
 ## Phase 6: Polish and cross-cutting concerns
 
-- [X] T028 [P] Write `dev/adr/0006-wrapper-lets-sdk-errors-through.md` (Status Accepted, Date 2026-12-02): context (three error modes, ten compensating call sites, SDK 1.24 class tree, scheduled sanity red since 2026-11-11), decision (the wrapper lets SDK errors through; `is_absence` and `describe_error` classify; each plugin reports once), consequences; add it to `dev/adr/README.md` if that file lists ADRs
+- [X] T028 [P] Write `dev/adr/0006-wrapper-lets-sdk-errors-through.md` (Status Accepted, Date 2026-12-02): context (three error modes, ten compensating call sites, SDK 1.24 class tree, scheduled sanity red since 2026-11-11), decision (wrapper calls without local handling let SDK errors through; `is_node_absence` and `describe_error` support callers; each plugin reports once), consequences; add it to `dev/adr/README.md` if that file lists ADRs
 - [X] T029 [P] In `dev/adr/0002-sdk-abstraction-wrapper.md`: mark the bullet about `handle_infrahub_exceptions_decorator` as superseded by ADR-0006, with a link
 - [X] T030 [P] In `dev/constitution.md` (also read through the `.specify/memory/constitution.md` symlink): replace the Principle IV "Exception handling" line with one that points at ADR-0006; bump the version to 1.2.0 and the Last Amended date to 2026-12-02; add a Sync Impact Report entry
-- [X] T031 [P] Replace the descriptions of `handle_infrahub_exceptions_decorator` and of the "wrapper swallows exceptions" behaviour in `dev/knowledge/infrahub-sdk-usage.md` (lines 227-240 and the section at line 295), `dev/knowledge/architecture.md` (line 79), `dev/knowledge/plugin-patterns.md` (line 270) and `plugins/AGENTS.md` (line 85) with the new contract: the wrapper raises SDK errors; plugins use `is_absence` and `describe_error`
+- [X] T031 [P] Replace the descriptions of `handle_infrahub_exceptions_decorator` and of the "wrapper swallows exceptions" behaviour in `dev/knowledge/infrahub-sdk-usage.md`, `dev/knowledge/architecture.md`, `dev/knowledge/plugin-patterns.md` and `plugins/AGENTS.md` with the new contract: ordinary wrapper failures raise SDK errors; callers use `is_node_absence` for expected missing nodes and `describe_error` for other failures.
 - [X] T032 [P] Create `changelog/+wrapper-error-mode.changed.md` with `uv run towncrier create`: the minimum `infrahub-sdk` is 1.24.0; failure messages from the inventory, lookup and action plugins now name the error type and its text; list the changed messages from [contracts/failure-messages.md](contracts/failure-messages.md); note that `artifact_fetch` no longer returns an error page as content
 - [X] T032a Record the branch lookup message change (FR-005 deviation) in spec.md FR-005, contracts/failure-messages.md and the news fragment
 - [X] T033 Run `grep -rnE 'is None|if not (artifact_result|response|result_tuple|loaded)\b' plugins --include=*.py` and confirm none of the six `None` checks listed in quickstart step 3 remain (SC-006)
@@ -156,5 +155,5 @@ already absent again.
   defects, and Phase 2 alone already removes the `bad-except-order` sanity failure.
 - **Same pull request**: US2 and US3 must land with US1. Without US2 the inventory still reports failures but without
   their type; without US3 the `branch` module still fails on a missing branch under SDK 1.24.
-- **Before opening the pull request**: Phase 6, with the `changes/minor` label. After it opens, comment on #404 that
+- **Before opening the pull request**: Phase 6, with the `changes/major` label. After it opens, comment on #404 that
   defect 1 remains, and on #37 that the generate path remains.

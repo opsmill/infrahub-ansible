@@ -140,17 +140,17 @@ after the change.
 
 ### Functional Requirements
 
-- **FR-001**: Every wrapper method MUST report a failed call in the same way, whether the wrapper was constructed
-  with a display, without one, or around an existing Infrahub client.
-- **FR-002**: For any failure other than an absence, the message an operator reads at default verbosity MUST contain
-  the error type and the error's text.
-- **FR-003**: An absence MUST be reported with the plugin's current not-found message. An absence is a
-  `NodeNotFoundError`, `BranchNotFoundError` or `SchemaNotFoundError` from the SDK, excluding `NodeInvalidError`.
-  Because these classes inherit from the SDK's general GraphQL error, absence MUST be recognised before any other
-  failure.
+- **FR-001**: For wrapper calls that raise, the exception path MUST be independent of whether the wrapper was
+  constructed with a display, without one, or around an existing Infrahub client.
+- **FR-002**: For inventory, lookup, and action-plugin failures other than an expected absence, the message at default
+  verbosity MUST contain the error type and its text; module messages remain governed by FR-005.
+- **FR-003**: Where a missing node, branch, schema, or artifact has an expected result, preserve that entry point's
+  existing not-found or already-absent result. `NodeInvalidError` is a failure, even though it inherits from
+  `NodeNotFoundError`. A missing branch or schema at an action that does not expect it is a failure.
 - **FR-004**: The inventory MUST keep returning the hosts of the kinds that were fetched, and MUST name the error type
   and its text in the warning for each kind that failed.
-- **FR-005**: The messages that the `node`, `branch` and `schema` modules pass to `fail_json` MUST be unchanged. A
+- **FR-005**: Except for the `branch` lookup-failure message below, the messages that the `node`, `branch` and `schema`
+  modules pass to `fail_json` MUST be unchanged. A
   failure that a module does not catch is reported by Ansible as a module failure; its error type changes from
   `Exception` to the SDK's class, and its text is unchanged. One message changes: the `branch` module's
   lookup-failure message prints the error class, so it now names the SDK class (for example
@@ -203,8 +203,8 @@ after the change.
 
 ## Assumptions
 
-- Users who upgrade the collection also install `infrahub-sdk` 1.24.0 or later. The release is a minor version
-  (`changes/minor` label) because of the new minimum.
+- Users who upgrade the collection also install `infrahub-sdk` 1.24.0 or later. The removed helpers and changed
+  failure-message contract make this a major release (`changes/major` label).
 - In SDK 1.24.0, a lookup miss arrives as one of the three absence classes on every SDK call the collection uses,
   whether the server reported it or the SDK decided it. This comes from the 1.24.0 release notes, and SC-003 checks
   it for each entry point.

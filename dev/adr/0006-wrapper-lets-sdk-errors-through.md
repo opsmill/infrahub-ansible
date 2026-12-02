@@ -43,8 +43,9 @@ narrower classes, so:
 
 ## Decision
 
-The wrapper has one error mode: every method lets the SDK error through
-unchanged.
+The wrapper has one error mode for calls that fail without explicit local handling: they let SDK errors through
+unchanged. `generate_artifact` converts regeneration failures into a failed result, and optional node and schema
+lookups can return `None` for missing objects.
 
 - `handle_infrahub_exceptions_decorator` and its helpers are deleted. The
   wrapper's `display` parameter is ignored and kept so that existing callers do

@@ -7,18 +7,17 @@ entry point applies in the same order.
 
 | Class | Members | Reported as |
 |---|---|---|
-| Absence | `NodeNotFoundError`, `BranchNotFoundError`, `SchemaNotFoundError` from `infrahub_sdk.exceptions` | The entry point's not-found message (FR-003) |
+| Expected absence | A missing node, branch, or schema at a lookup that explicitly permits it | The entry point's existing not-found or already-absent result (FR-003) |
 | Failure | Every other exception, including `NodeInvalidError`, `AuthenticationError`, `GraphQLError`, `ServerNotReachableError`, `ServerNotResponsiveError`, `httpx.HTTPStatusError`, and exceptions raised below the SDK | `"<type name>: <text>"` in the entry point's failure message (FR-002) |
 
 ### Rules
 
-1. Absence is tested first. In SDK 1.24 the three absence classes are subclasses of `GraphQLError`, so a check for
-   `GraphQLError` first would classify an absence as a failure.
-2. `NodeInvalidError` is a subclass of `NodeNotFoundError` but is a failure. The absence test excludes it explicitly.
-3. The description is built from the error itself: its class name and `str(exc)`. When `str(exc)` is empty, the class
-   name alone.
-4. When the SDK is not installed, nothing is an absence. Plugins already stop earlier with "infrahub_sdk must be
-   installed".
+1. Classify an expected missing node only at the node lookup. A missing branch or schema outside an operation that
+   explicitly permits absence is a failure. In SDK 1.24 these errors inherit from `GraphQLError`.
+2. `NodeInvalidError` inherits from `NodeNotFoundError` but is a failure; `is_node_absence` excludes it.
+3. A description uses the error's class name and text. For `GraphQLError`, the text joins only the `message` values
+   in `exc.errors`, without the query or variables. Whitespace becomes one line. Empty text yields the class name alone.
+4. Without the SDK, plugins stop earlier with "infrahub_sdk must be installed".
 
 ## Where the classification is applied
 

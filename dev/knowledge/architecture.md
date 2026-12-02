@@ -76,7 +76,7 @@ Shared utilities — the core logic layer:
 | `infrahub_utils.py` | `InfrahubclientWrapper`, `InfrahubModule`, processor classes, `INFRAHUB_ARG_SPEC` |
 | `node.py` | `NodeModule` — implements `run()` for node CRUD |
 | `branch.py` | `BranchModule` — implements `run()` for branch CRUD |
-| `exception.py` | `is_absence` and `describe_error` — classify an SDK error that the wrapper let through, so the plugin reports it once (ADR-0006) |
+| `exception.py` | `is_node_absence`, `describe_error`, and `QueryExecutionError` support precise failure reporting (ADR-0006) |
 
 ## Data Flow
 

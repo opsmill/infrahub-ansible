@@ -44,7 +44,7 @@ meets FR-001 without adding one.
   compares `exc.__class__ == BranchNotFoundError`, so it no longer recognises a missing branch, and the `branch`
   module with `state: absent` on a missing branch would fail instead of reporting it as already absent.
 
-**Decision**: Raise the minimum to `infrahub-sdk[all]>=1.24.0,<2.0`, update `uv.lock` to 1.24.0, and test absence by
+**Decision**: Raise the minimum to `infrahub-sdk>=1.24.0,<2.0` without extras, update `uv.lock`, and test expected absence by
 class before any other failure.
 
 **Rationale**: The current code is already broken on the SDK version that CI and new installs get. Supporting both
@@ -63,15 +63,16 @@ the `dev` group because `invoke lint` runs autoflake, which was only installed t
 and what is the one-line description to show. Today each plugin builds its message from `str(exc)` only, which omits
 the type (`action/*.py`, `lookup.py:180-181`, `inventory.py:518-519`, `infrahub_utils.py:1300`).
 
-**Decision**: Replace the body of `plugins/module_utils/exception.py` with two functions:
+**Decision**: Use these helpers in `plugins/module_utils/exception.py`:
 
-- `is_absence(exc) -> bool`: true for `NodeNotFoundError`, `BranchNotFoundError` and `SchemaNotFoundError`, false
-  for `NodeInvalidError` and everything else.
-- `describe_error(exc) -> str`: `"<type name>: <text>"`. When the text is empty, the type name alone.
+- `is_node_absence(exc) -> bool`: true for `NodeNotFoundError` only during an expected node lookup, false for
+  `NodeInvalidError` and everything else.
+- `describe_error(exc) -> str`: `"<type name>: <text>"`, using only server `message` values for `GraphQLError` and
+  collapsing whitespace. When the text is empty, the type name alone.
 
-The file keeps its conditional SDK import. When the SDK is missing, `is_absence` returns false.
+The file keeps its conditional SDK import. When the SDK is missing, `is_node_absence` returns false.
 
-**Rationale**: Two small functions keep the classification rule in one place (FR-003, and the edge case of
+**Rationale**: Two small functions keep the node classification rule in one place (FR-003, and the edge case of
 `NodeInvalidError`) without adding an error type. They are pure and can be unit tested without a server.
 
 **Alternatives considered**: A method on the wrapper. Rejected: the plugins call the helper while handling an error
@@ -166,7 +167,7 @@ existing `display.vvv`/`_handle_display(level="VVV")` calls next to the message.
 
 **Decision**:
 
-- Unit tests for `is_absence` and `describe_error`.
+- Unit tests for `is_node_absence` and `describe_error`.
 - A failure-matrix test module that drives each of the eight entry points through pytest-httpx (server unreachable,
   timeout, 401, 403, GraphQL error) and one absence case each, asserting on the operator-facing message and on the
   number of times the cause appears in the captured Display output (SC-001 to SC-004).

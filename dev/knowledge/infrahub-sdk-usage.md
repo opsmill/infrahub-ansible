@@ -224,9 +224,11 @@ result = processor.fetch_and_process(
 
 ## Exception Handling
 
-`InfrahubclientWrapper` lets every SDK error through unchanged and logs nothing; its `display` parameter is ignored and kept so that existing callers do not change. The plugin that calls the wrapper catches the error and reports it once, using the helpers in `plugins/module_utils/exception.py`:
+Wrapper calls that fail without local handling let SDK errors through unchanged and log nothing. `generate_artifact`
+converts regeneration failures into a failed result, while optional node and schema lookups can return `None` for a
+missing object. The wrapper's `display` parameter is ignored and kept for existing callers. Plugins that catch an
+error report it once, using the helpers in `plugins/module_utils/exception.py`:
 
-- `is_absence(exc)` returns true when the requested node, branch or schema kind does not exist: `NodeNotFoundError`, `BranchNotFoundError` or `SchemaNotFoundError`. It returns false for `NodeInvalidError` (a node of the wrong kind) and every other error.
 - `describe_error(exc)` returns `"<error type>: <error text>"`, for example `ServerNotReachableError: Unable to connect to 'https://infrahub.example.com'.`
 - `is_node_absence(exc)` matches a missing node while excluding a missing branch, missing kind, and a node of the wrong kind.
 
@@ -296,8 +298,10 @@ SDK only ever tests membership in `exclude`.
 `NodeNotFoundError`, `BranchNotFoundError` and `SchemaNotFoundError` inherit from `GraphQLError`, and
 `NodeInvalidError` still inherits from `NodeNotFoundError`. An `except GraphQLError` placed before an
 `except BranchNotFoundError` catches the missing branch, and pylint reports `bad-except-order`, which
-fails `ansible-test sanity`. Test absence with `is_absence(exc)` before any broader handling. A wrapper
-call that fails raises; it does not return `None`, whether or not the wrapper was built with a `Display`.
+fails `ansible-test sanity`. Check expected absence at the relevant lookup, using `is_node_absence(exc)` for a missing
+node or catching the specific SDK class for a missing branch. Other failed calls raise, whether or not the wrapper
+was built with a `Display`. An optional lookup with `raise_when_missing=False` still returns `None` for a missing
+node or schema, so check for `None` there.
 
 ### The non-parallel pager costs an extra empty request on a full page
 

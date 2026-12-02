@@ -33,7 +33,7 @@ Wording outside `<description>` is kept from today, except where a row says "cha
 | `artifact_fetch` | `Unable to find '<name>' for '<target>'.` or `Unable to find artifact with id '<id>'` | Unchanged |
 | `artifact_generate` | `No artifact found for target '<id>' with filters: …` | Unchanged |
 | `object_file_fetch` | `Failed to fetch <kind> node (id=<id>). Check Infrahub server logs or run with -vvv for details.` | Changed: `<kind> node (id=<id>) not found` |
-| `branch` module, `state: absent`, branch missing | Reported as already absent (broken on SDK 1.24, see research R2) | Reported as already absent |
+| `branch` module, `state: absent`, branch missing | Before SDK 1.24: reported as already absent. With SDK 1.24 before this change: failed because the wrapper caught the absence as a GraphQL error (research R2). | With SDK 1.24: reports already absent again. |
 | `node` module, node missing | The node is created (`state: present`) or reported as already absent | Unchanged |
 
 ## Output rules

@@ -33,7 +33,7 @@ Pull requests into `stable` declare their release intent with a `changes/major`,
 `changes/minor`, or `changes/patch` label. The release workflow calculates the
 next version from these labels and opens a release pull request after
 `trigger-push-stable.yml` is dispatched. Merging that release pull request tags
-and publishes the collection. See the [release guide](dev/guides/releasing-the-collection.md)
+and publishes the collection. See the [release guide](https://github.com/opsmill/infrahub-ansible/blob/stable/dev/guides/releasing-the-collection.md)
 for the full process.
 
 We aim to deprecate behavior before removing it when possible. Breaking changes

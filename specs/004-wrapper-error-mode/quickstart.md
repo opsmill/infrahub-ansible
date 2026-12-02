@@ -14,7 +14,8 @@ Run from the repository root on branch `004-wrapper-error-mode`.
 uv run pytest tests/unit/plugins/test_failure_matrix.py -v
 ```
 
-Expected: one test per entry point and failure type (8 x 5), plus one absence test per entry point, all passing.
+Expected: failure coverage for each entry point and failure type, plus absence cases where a missing artifact, node,
+branch, or schema has an expected result, all passing.
 Each test asserts on the message in [contracts/failure-messages.md](contracts/failure-messages.md) and that the cause
 appears exactly once in the captured Display output.
 
@@ -24,19 +25,17 @@ appears exactly once in the captured Display output.
 uv run pytest tests/unit/plugins/module_utils/test_exception.py -v
 ```
 
-Expected: `NodeNotFoundError`, `BranchNotFoundError`, `SchemaNotFoundError` are absences; `NodeInvalidError`,
-`GraphQLError`, `AuthenticationError`, `ServerNotReachableError` and a plain `ValueError` are not.
+Expected: `is_node_absence` matches `NodeNotFoundError` but excludes `NodeInvalidError`, a missing branch, and a
+missing schema. `describe_error` names failures and omits the query from `GraphQLError` text.
 
 ## 3. No `None` checks remain on wrapper results (SC-006)
 
 ```bash
-grep -rnE 'is None|if not (artifact_result|response|result_tuple|loaded)\b' plugins --include=*.py
+rg -n 'nodes_from_kind is None|result_tuple is None|artifact_result is None|loaded is None|if not artifact_result|if not result_tuple' plugins
 ```
 
-Expected: none of the six sites listed in research R4 remain (`infrahub_utils.py` `nodes_from_kind is None`,
-`response`, `peers.py` `loaded is None`, `object_file_fetch.py` `result_tuple is None`, `artifact_fetch.py`
-`artifact_result`, and the schema `None` that meant "lookup failed"). A remaining `node_schema is None` is correct: it
-now means only "no schema".
+Expected: no matches for the obsolete wrapper-failure checks. A remaining `node_schema is None` is correct: an
+optional schema lookup returns `None` only when the schema does not exist.
 
 ## 4. Whole unit suite and sanity (SC-007)
 

@@ -6,10 +6,10 @@
 
 ## Summary
 
-`InfrahubclientWrapper` stops wrapping its methods in `handle_infrahub_exceptions_decorator`, so every method lets the
-SDK's error through unchanged, however the wrapper was built. Two small functions in
-`plugins/module_utils/exception.py`, `is_absence` and `describe_error`, give every plugin the same classification:
-an absence keeps the plugin's not-found message, any other error is reported once as `"<type>: <text>"`. The `None`
+`InfrahubclientWrapper` stops wrapping its methods in `handle_infrahub_exceptions_decorator`, so calls without
+explicit local handling let SDK errors through regardless of how the wrapper was built. `is_node_absence` and
+`describe_error` in `plugins/module_utils/exception.py` let actions preserve expected missing-node messages and
+report other failures once as `"<type>: <text>"`. The `None`
 branches that compensated for the decorator are deleted. The artifact fetch reads content through the SDK's public
 object store. The minimum SDK becomes 1.24.0, which also repairs the scheduled sanity runs that have failed on
 `stable` since 2026-11-11 ([research R2](research.md)).
@@ -82,7 +82,7 @@ specs/004-wrapper-error-mode/
 ```text
 plugins/
 ├── module_utils/
-│   ├── exception.py            # rewritten: is_absence(), describe_error(); decorator removed
+│   ├── exception.py            # rewritten: is_node_absence(), describe_error(); decorator removed
 │   ├── infrahub_utils.py       # wrapper: no decoration, fetch_single_artifact on object_store,
 │   │                           #   fetch_artifacts deleted, unwrap_wrapped_error deleted;
 │   │                           # _fetch_host_nodes, InfrahubQueryProcessor, _get_branch adapted
@@ -98,7 +98,7 @@ plugins/
 tests/unit/plugins/
 ├── test_failure_matrix.py                          # new: 8 entry points x 5 failures + absence
 └── module_utils/
-    ├── test_exception.py                           # new: is_absence, describe_error
+    ├── test_exception.py                           # new: is_node_absence, describe_error
     ├── test_query_processor_errors.py              # rewritten to the new contract
     ├── test_peers.py                               # None-batch tests replaced
     └── test_fetch_and_process_resolution.py        # swallowed-fetch test replaced
@@ -130,9 +130,10 @@ changelog/+wrapper-error-mode.changed.md            # news fragment
 
 ### D2. Classification helpers (`exception.py`)
 
-- `is_absence(exc)`: `isinstance(exc, (NodeNotFoundError, BranchNotFoundError, SchemaNotFoundError)) and not
-  isinstance(exc, NodeInvalidError)`; false when the SDK import failed.
-- `describe_error(exc)`: `f"{type(exc).__name__}: {exc}"`, or the type name when `str(exc)` is empty.
+- `is_node_absence(exc)`: true for `NodeNotFoundError` and false for `NodeInvalidError` or any other error; false when
+  the SDK import failed. Apply it only to an expected node lookup.
+- `describe_error(exc)`: prepend the type name to one-line error text. For `GraphQLError`, join the server's
+  `message` values from `exc.errors`, omitting query and variables; use the type alone when text is empty.
 - Delete `_handle_exc`, `handle_infrahub_exceptions`, `handle_infrahub_exceptions_decorator`,
   `INFRAHUBCLIENT_IMPORT_ERROR`.
 
@@ -147,17 +148,18 @@ changelog/+wrapper-error-mode.changed.md            # news fragment
 ### D4. Lookup and `query_graphql`
 
 - `InfrahubQueryProcessor.fetch_and_process`: the `except` raises
-  `Exception(f"Failed to execute the GraphQL query: {describe_error(exc)}") from exc`; the `if not response:` branch
-  is deleted.
-- `lookup.py` and `action/query_graphql.py` keep `raise AnsibleError(str(exc)) from exc`: the processor's message
-  already carries the description.
+  `QueryExecutionError(f"Failed to execute the GraphQL query: {describe_error(exc)}") from exc`; the `if not response:`
+  branch is deleted.
+- `lookup.py` and `action/query_graphql.py` use the processor's complete message for `QueryExecutionError` and
+  `describe_error` for other exceptions, without appending the cause twice.
 
 ### D5. Action plugins
 
-- `artifact_fetch`: catch `is_absence(exc)` and return today's `failure_msg`; any other error raises
-  `AnsibleError(describe_error(exc))`.
+- `artifact_fetch`: catch `is_node_absence(exc)` and return today's `failure_msg`; any other error raises
+  `ansible_error(exc)`.
 - `artifact_generate`: a `None` lookup keeps "No artifact found …"; other errors raise with `describe_error`.
-- `object_file_fetch`: absence gives "{kind} node (id=…) not found"; other errors use `describe_error`.
+- `object_file_fetch`: node-lookup absence gives "{kind} node (id=…) not found"; storage download and other errors
+  use `describe_error`.
 
 ### D6. Modules
 
@@ -171,7 +173,7 @@ changelog/+wrapper-error-mode.changed.md            # news fragment
 - ADR-0002: mark the error-mapping bullet superseded by ADR-0006.
 - Constitution Principle IV: replace the "Exception handling" line; bump to 1.2.0 with a Sync Impact Report entry.
 - Replace the decorator descriptions in `dev/knowledge/*.md` and `plugins/AGENTS.md`.
-- News fragment `changelog/+wrapper-error-mode.changed.md`; PR label `changes/minor`. The fragment names the new
+- News fragments `changelog/+wrapper-error-mode.changed.md` and `.removed.md`; PR label `changes/major`. They name the new
   minimum SDK version and lists the messages that change, with a link to the contract table (critique P1).
 
 ### D8. Testing
