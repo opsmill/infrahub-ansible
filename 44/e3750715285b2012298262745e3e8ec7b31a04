@@ -1,0 +1,44 @@
+dev/knowledge/infrahub-sdk-usage.md
+  s_d07ee3d9fe6db3::t_7d9b7693358ff0 227-230,301-304
+specs/004-wrapper-error-mode/critiques/critique-20261202.md
+  s_d07ee3d9fe6db3::t_7250fc95b8dd10 54,58-59
+specs/004-wrapper-error-mode/research.md
+  s_d07ee3d9fe6db3::t_78085f60f12b57 47,66,68-71,73,75,170
+specs/004-wrapper-error-mode/plan.md
+  s_d07ee3d9fe6db3::t_78085f60f12b57 9-12,85,101,133-136,151-154,158-159,161-162,176
+dev/adr/0006-wrapper-lets-sdk-errors-through.md
+  s_d07ee3d9fe6db3::t_7d9b7693358ff0 46-48
+specs/004-wrapper-error-mode/tasks.md
+  s_d07ee3d9fe6db3::t_d7e5d83bb2aecd 14,28,37-38,60,64,67,69,122,125,158
+  s_d07ee3d9fe6db3::t_01394d370fcdee 68
+specs/004-wrapper-error-mode/data-model.md
+  s_d07ee3d9fe6db3::t_7250fc95b8dd10 10,15-20
+specs/004-wrapper-error-mode/spec.md
+  s_d07ee3d9fe6db3::t_7250fc95b8dd10 143-149,152-153,206-207
+specs/004-wrapper-error-mode/quickstart.md
+  s_d07ee3d9fe6db3::t_7250fc95b8dd10 17-18,28-29,34,37-38
+README.md
+  s_d07ee3d9fe6db3::t_7d9b7693358ff0 36
+dev/knowledge/plugin-patterns.md
+  s_d07ee3d9fe6db3::t_7d9b7693358ff0 270-280
+specs/004-wrapper-error-mode/contracts/failure-messages.md
+  s_d07ee3d9fe6db3::t_3726c734211180 36
+dev/knowledge/architecture.md
+  s_d07ee3d9fe6db3::t_01394d370fcdee 79
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "44e3750715285b2012298262745e3e8ec7b31a04",
+  "prompts": {},
+  "sessions": {
+    "s_d07ee3d9fe6db3": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23665-eacf-7fe1-a9da-beef78208468",
+        "model": "gpt-6-sol"
+      },
+      "human_author": "Benoit Kohler <Kohler.benoit@bearchitek.com>"
+    }
+  }
+}
