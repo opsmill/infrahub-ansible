@@ -1,0 +1,19 @@
+tests/unit/plugins/test_failure_matrix.py
+  s_d07ee3d9fe6db3::t_2efd01f1ac35b7 127,188,872
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "0478c882150c65d58a06f5fbec57f6585045e515",
+  "prompts": {},
+  "sessions": {
+    "s_d07ee3d9fe6db3": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23665-eacf-7fe1-a9da-beef78208468",
+        "model": "gpt-6-sol"
+      },
+      "human_author": "Benoit Kohler <Kohler.benoit@bearchitek.com>"
+    }
+  }
+}
