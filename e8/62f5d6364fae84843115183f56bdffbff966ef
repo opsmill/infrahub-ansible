@@ -1,0 +1,21 @@
+dev/guides/releasing-the-collection.md
+  s_d07ee3d9fe6db3::t_74e68802f4aa93 5,10,12-14,19,102,108
+dev/constitution.md
+  s_d07ee3d9fe6db3::t_74e68802f4aa93 92,97-99,107,109,127
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "e862f5d6364fae84843115183f56bdffbff966ef",
+  "prompts": {},
+  "sessions": {
+    "s_d07ee3d9fe6db3": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23665-eacf-7fe1-a9da-beef78208468",
+        "model": "gpt-6-sol"
+      },
+      "human_author": "Benoit Kohler <Kohler.benoit@bearchitek.com>"
+    }
+  }
+}
