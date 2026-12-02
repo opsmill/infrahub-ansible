@@ -1,0 +1,39 @@
+plugins/module_utils/exception.py
+  s_cd182b381bfa08::t_e66d1a442bff44 11-12,16-18,21-22,24-27,29-40
+plugins/module_utils/infrahub_utils.py
+  s_cd182b381bfa08::t_6adc0842e9920f 1719
+  s_cd182b381bfa08::t_b894a0e12c2064 119-120
+tests/unit/plugins/module_utils/test_exception.py
+  s_cd182b381bfa08::t_7fe3feaf33b9da 1-104
+tests/unit/plugins/test_failure_matrix.py
+  s_cd182b381bfa08::t_8bb96daf4094ad 35-36
+  s_cd182b381bfa08::t_83c416f07d0073 1-34,37-182
+tests/unit/plugins/module_utils/test_graphql_roundtrip_benchmark.py
+  s_cd182b381bfa08::t_6436c854af41b1 26-27
+specs/004-wrapper-error-mode/tasks.md
+  s_13795cf47f31b1::t_c3eca2eccbe7f1 38-43
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "92778a3e8d3c6c0979200dc220a358373019c2a0",
+  "prompts": {},
+  "sessions": {
+    "s_13795cf47f31b1": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "agent-ae5c73f367642304a",
+        "model": "unknown"
+      },
+      "human_author": "Benoit Kohler <Kohler.benoit@bearchitek.com>"
+    },
+    "s_cd182b381bfa08": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "750974b5-496b-4713-9e2e-0776d1e08e2b",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Benoit Kohler <Kohler.benoit@bearchitek.com>"
+    }
+  }
+}
