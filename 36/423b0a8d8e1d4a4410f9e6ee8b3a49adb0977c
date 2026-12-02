@@ -1,0 +1,70 @@
+plugins/module_utils/infrahub_utils.py
+  s_d07ee3d9fe6db3::t_8d8f6b1f86f2a5 15-18
+  s_d07ee3d9fe6db3::t_8a449eee6ab5aa 1746-1750
+plugins/action/object_file_fetch.py
+  s_d07ee3d9fe6db3::t_8d8f6b1f86f2a5 16-19
+  s_d07ee3d9fe6db3::t_91ff05b8dcb14c 52-60
+plugins/modules/artifact_fetch.py
+  s_d07ee3d9fe6db3::t_3dfe674a1c7f3f 128
+changelog/+shared-connection.changed.md
+  s_d07ee3d9fe6db3::t_c971e2c0aaa10b 1
+plugins/action/artifact_generate.py
+  s_d07ee3d9fe6db3::t_91ff05b8dcb14c 59-67
+  s_d07ee3d9fe6db3::t_8d8f6b1f86f2a5 14-17
+dev/guides/creating-a-module.md
+  s_d07ee3d9fe6db3::t_3dfe674a1c7f3f 110,113,149,177-182
+plugins/action/artifact_fetch.py
+  s_d07ee3d9fe6db3::t_8d8f6b1f86f2a5 14-17
+  s_d07ee3d9fe6db3::t_91ff05b8dcb14c 60-67
+plugins/action/query_graphql.py
+  s_d07ee3d9fe6db3::t_91ff05b8dcb14c 69-76
+  s_d07ee3d9fe6db3::t_8d8f6b1f86f2a5 13-16
+  s_d07ee3d9fe6db3::t_2a650162f25643 85-86
+plugins/module_utils/schema.py
+  s_d07ee3d9fe6db3::t_8d8f6b1f86f2a5 19-22
+  s_d07ee3d9fe6db3::t_8a449eee6ab5aa 42-46
+plugins/AGENTS.md
+  s_d07ee3d9fe6db3::t_2a650162f25643 82
+tests/unit/plugins/conftest.py
+  s_d07ee3d9fe6db3::t_c971e2c0aaa10b 28,33-35
+tests/unit/conftest.py
+  s_d07ee3d9fe6db3::t_c971e2c0aaa10b 19,28-29
+tests/unit/plugins/module_utils/test_connection.py
+  s_d07ee3d9fe6db3::t_1df465b1bcd772 1-74,76-95
+  s_d07ee3d9fe6db3::t_8d8f6b1f86f2a5 75
+docs/docs/references/plugins/lookup_lookup.mdx
+  s_d07ee3d9fe6db3::t_2a650162f25643 17
+plugins/module_utils/connection.py
+  s_d07ee3d9fe6db3::t_db198572983a0c 1-10,15-26,28-86
+  s_d07ee3d9fe6db3::t_c971e2c0aaa10b 27
+  s_d07ee3d9fe6db3::t_34f5b98ecd56a1 11-14
+plugins/modules/query_graphql.py
+  s_d07ee3d9fe6db3::t_3dfe674a1c7f3f 39-40,126
+plugins/inventory/inventory.py
+  s_d07ee3d9fe6db3::t_8d8f6b1f86f2a5 192-195
+  s_d07ee3d9fe6db3::t_555f0d03df75cb 502,547-568
+  s_d07ee3d9fe6db3::t_1cec60590e4084 268
+plugins/lookup/lookup.py
+  s_d07ee3d9fe6db3::t_3dfe674a1c7f3f 40
+  s_d07ee3d9fe6db3::t_8d8f6b1f86f2a5 101-104
+  s_d07ee3d9fe6db3::t_91ff05b8dcb14c 142-148
+  s_d07ee3d9fe6db3::t_2a650162f25643 39
+docs/docs/references/plugins/query_graphql_module.mdx
+  s_d07ee3d9fe6db3::t_76602ae3a6e535 17
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "36423b0a8d8e1d4a4410f9e6ee8b3a49adb0977c",
+  "prompts": {},
+  "sessions": {
+    "s_d07ee3d9fe6db3": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23665-eacf-7fe1-a9da-beef78208468",
+        "model": "gpt-6-sol"
+      },
+      "human_author": "Benoit Kohler <Kohler.benoit@bearchitek.com>"
+    }
+  }
+}
