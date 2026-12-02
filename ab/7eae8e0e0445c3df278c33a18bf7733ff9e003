@@ -1,0 +1,29 @@
+.github/pull_request_template.md
+  s_d07ee3d9fe6db3::t_cade103afa0f2a 9,82
+plugins/AGENTS.md
+  s_d07ee3d9fe6db3::t_cade103afa0f2a 85-86
+AGENTS.md
+  s_d07ee3d9fe6db3::t_cade103afa0f2a 97-98
+dev/knowledge/infrahub-sdk-usage.md
+  s_d07ee3d9fe6db3::t_9a8281baf210c5 227,231,233,236-237,242,244
+dev/adr/0006-wrapper-lets-sdk-errors-through.md
+  s_d07ee3d9fe6db3::t_9a8281baf210c5 52,59-69
+dev/guidelines/git-workflow.md
+  s_d07ee3d9fe6db3::t_cade103afa0f2a 7,11-13,20,53
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "ab7eae8e0e0445c3df278c33a18bf7733ff9e003",
+  "prompts": {},
+  "sessions": {
+    "s_d07ee3d9fe6db3": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23665-eacf-7fe1-a9da-beef78208468",
+        "model": "gpt-6-sol"
+      },
+      "human_author": "Benoit Kohler <Kohler.benoit@bearchitek.com>"
+    }
+  }
+}
