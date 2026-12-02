@@ -8,8 +8,9 @@ harness the matrix tests use:
 - `captured_display`: a fixture that records every line Ansible's `Display` prints;
 - `assert_reported_once`: checks that the cause appears exactly once and that the token appears nowhere.
 
-The matrix tests check the lookup plugin and the action plugins against those rows, including the absence rows and
-the answers of the artifact storage endpoint. The self-tests pin the SDK error type of each failure and the helper's counting rule.
+The matrix tests check the lookup plugin, the action plugins, the inventory plugin and the `node` and `branch`
+modules against those rows, including the absence rows and the answers of the artifact storage endpoint. The
+self-tests pin the SDK error type of each failure and the helper's counting rule.
 """
 
 from __future__ import annotations
@@ -18,6 +19,7 @@ import json
 import os
 import re
 import sys
+from contextlib import contextmanager
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any
 from unittest.mock import MagicMock, patch
@@ -34,10 +36,13 @@ from ansible_collections.opsmill.infrahub.plugins.action import object_file_fetc
 from ansible_collections.opsmill.infrahub.plugins.action import query_graphql as query_graphql_action
 from ansible_collections.opsmill.infrahub.plugins.lookup.lookup import LookupModule
 from ansible_collections.opsmill.infrahub.plugins.module_utils import infrahub_utils as iu
+from ansible_collections.opsmill.infrahub.plugins.module_utils.branch import BranchModule
 from ansible_collections.opsmill.infrahub.plugins.module_utils.exception import describe_error
+from ansible_collections.opsmill.infrahub.plugins.module_utils.node import NodeModule
 from infrahub_sdk import Config, InfrahubClientSync
 from infrahub_sdk.exceptions import (
     AuthenticationError,
+    BranchNotFoundError,
     GraphQLError,
     ServerNotReachableError,
     ServerNotResponsiveError,
@@ -647,3 +652,257 @@ def test_inventory_schema_lookup_failure_names_the_cause(tmp_path, failure, capt
     prefix = f"No nodes could be fetched. Failures -- {DEVICE_KIND}: "
     assert message.startswith(f"{prefix}{SCHEMA_LOOKUP_OUTCOMES[failure.name]}"), message
     assert_reported_once(message, captured_display.output, message.removeprefix(prefix))
+
+
+# Matrix: the `node` and `branch` modules (FR-005).
+#
+# The modules run with the real client wrapper against the mock Infrahub. `fail_json` and `exit_json` raise instead
+# of ending the process, so the test reads what the module reports. `_record_errors` keeps the error a wrapper method
+# lets through, so the expected message is built from the module's own template and that error's text: the text that
+# the wrapper's old `Exception(exc)` carried too. The `node` messages add no type name; the `branch` lookup message
+# is the exception, see `test_branch_lookup_failure_names_the_sdk_class`.
+
+BRANCH_NAME = "feature-x"
+NODE_KIND = "CoreArtifactTarget"
+NODE_ID = "node-1"
+
+
+class ModuleFailedError(Exception):
+    """Raised by the patched `fail_json`, with the result the module passed to it."""
+
+    def __init__(self, result: dict[str, Any]) -> None:
+        super().__init__(result.get("msg"))
+        self.result = result
+
+
+class ModuleExitedError(Exception):
+    """Raised by the patched `exit_json`, with the result the module passed to it."""
+
+    def __init__(self, result: dict[str, Any]) -> None:
+        super().__init__(result.get("msg"))
+        self.result = result
+
+
+def _ansible_module(state: str, **params: object) -> MagicMock:
+    """A stand-in `AnsibleModule` for a task with these parameters, pointed at the mock Infrahub."""
+    module = MagicMock()
+    module.params = {
+        "api_endpoint": ADDRESS,
+        "token": FAKE_TOKEN,
+        "timeout": 1,
+        "validate_certs": True,
+        "branch": "main",
+        "state": state,
+        **params,
+    }
+    module.check_mode = False
+
+    def fail_json(**result: object) -> None:
+        raise ModuleFailedError(result)
+
+    def exit_json(**result: object) -> None:
+        raise ModuleExitedError(result)
+
+    module.fail_json.side_effect = fail_json
+    module.exit_json.side_effect = exit_json
+    return module
+
+
+def _module_wrapper(seed_schemas: bool = True) -> iu.InfrahubclientWrapper:
+    """The real client wrapper as a module builds it, with or without the node kinds in the SDK's schema cache."""
+    kwargs: dict[str, Any] = {"api_endpoint": ADDRESS, "token": FAKE_TOKEN, "branch": "main", "timeout": 1}
+    return _seeded_wrapper(**kwargs) if seed_schemas else iu.InfrahubclientWrapper(**kwargs)
+
+
+@contextmanager
+def _record_errors(method_name: str) -> Iterator[list[BaseException]]:
+    """Keep every error that the wrapper method `method_name` raises, and let it through unchanged."""
+    errors: list[BaseException] = []
+    original = getattr(iu.InfrahubclientWrapper, method_name)
+
+    def recording(self: iu.InfrahubclientWrapper, *args: object, **kwargs: object) -> object:
+        try:
+            return original(self, *args, **kwargs)
+        except Exception as exc:
+            errors.append(exc)
+            raise
+
+    with patch.object(iu.InfrahubclientWrapper, method_name, recording):
+        yield errors
+
+
+def _sdk_error(failure: FailureCase) -> BaseException:
+    """The error the SDK raises for this failure, for a module call that is not driven over HTTP."""
+    with pytest.raises(failure.error_type) as excinfo:
+        make_client().execute_graphql(query="query { nope }")
+    return excinfo.value
+
+
+def _assert_module_message(message: str, expected: str, error: BaseException) -> None:
+    """The message is the module's template with the error's text, and does not name the error type."""
+    assert message == expected
+    assert describe_error(error) not in message, "the module message names the error type"
+    assert FAKE_TOKEN not in message
+
+
+def test_node_lookup_failure_keeps_the_message(failure):
+    data = {"id": NODE_ID}
+    module = _ansible_module("present", kind=NODE_KIND, data=data, file_path=None, fetch_file=False)
+
+    with _record_errors("fetch_single_node") as errors, pytest.raises(ModuleFailedError) as excinfo:
+        NodeModule(module=module, client=_module_wrapper()).run()
+
+    (error,) = errors
+    assert isinstance(error, failure.error_type)
+    expected = f"An error occurred while retrieving {NODE_KIND} {data} due to {error}"
+    _assert_module_message(excinfo.value.result["msg"], expected, error)
+    assert excinfo.value.result["changed"] is False
+
+
+def test_node_file_name_lookup_failure_keeps_the_message(failure, tmp_path):
+    file_path = tmp_path / "contract.pdf"
+    file_path.write_bytes(b"%PDF-1.4")
+    module = _ansible_module("present", kind=FILE_KIND, data={}, file_path=str(file_path), fetch_file=False)
+
+    with _record_errors("fetch_single_node") as errors, pytest.raises(ModuleFailedError) as excinfo:
+        NodeModule(module=module, client=_module_wrapper()).run()
+
+    (error,) = errors
+    assert isinstance(error, failure.error_type)
+    expected = f"An error occurred while retrieving {FILE_KIND} by file_name 'contract.pdf' due to {error}"
+    _assert_module_message(excinfo.value.result["msg"], expected, error)
+
+
+# The schema lookup at the start of a `node` task is outside any error handler. The SDK error reaches Ansible with
+# its own type and text. A GraphQL error body is read as a schema without the kind, which the module reports as
+# a kind that does not exist.
+NODE_SCHEMA_LOOKUP_ERRORS = {
+    "unreachable": ServerNotReachableError,
+    "timeout": ServerNotResponsiveError,
+    "http_401": httpx.HTTPStatusError,
+    "http_403": httpx.HTTPStatusError,
+}
+
+
+@pytest.mark.parametrize(
+    "failure",
+    [case for case in FAILURE_CASES if case.name in NODE_SCHEMA_LOOKUP_ERRORS],
+    ids=lambda case: case.name,
+    indirect=True,
+)
+def test_node_schema_lookup_failure_is_not_caught(failure):
+    module = _ansible_module("present", kind=NODE_KIND, data={"id": NODE_ID}, file_path=None, fetch_file=False)
+
+    expected_type = NODE_SCHEMA_LOOKUP_ERRORS[failure.name]
+    with pytest.raises(expected_type) as excinfo:
+        NodeModule(module=module, client=_module_wrapper(seed_schemas=False)).run()
+
+    assert type(excinfo.value) is expected_type
+    assert str(excinfo.value)
+    assert FAKE_TOKEN not in str(excinfo.value)
+    module.fail_json.assert_not_called()
+
+
+@pytest.mark.parametrize(
+    "failure",
+    [case for case in FAILURE_CASES if case.name == "graphql_errors"],
+    ids=lambda case: case.name,
+    indirect=True,
+)
+def test_node_schema_lookup_graphql_errors_say_non_existing_kind(failure):
+    module = _ansible_module("present", kind=NODE_KIND, data={"id": NODE_ID}, file_path=None, fetch_file=False)
+
+    with pytest.raises(ModuleFailedError) as excinfo:
+        NodeModule(module=module, client=_module_wrapper(seed_schemas=False)).run()
+
+    assert excinfo.value.result["msg"] == f"Non-existing kind '{NODE_KIND}'"
+
+
+# The file download (`fetch_file: true`) and the read after a create are outside any error handler too. Reaching them
+# over HTTP needs a node lookup, a create or a download to succeed first, so the wrapper method raises the error the
+# SDK raised for the failure instead. The module lets it through unchanged.
+
+
+def test_node_file_download_failure_is_not_caught(failure):
+    error = _sdk_error(failure)
+    module = _ansible_module("present", kind=FILE_KIND, data={"id": FILE_NODE_ID}, file_path=None, fetch_file=True)
+    wrapper = _module_wrapper()
+
+    with (
+        patch.object(wrapper, "fetch_single_node", return_value=MagicMock(id=FILE_NODE_ID)),
+        patch.object(wrapper, "fetch_file_content", side_effect=error),
+        patch.object(NodeModule, "_ensure_object_exists"),
+        pytest.raises(failure.error_type) as excinfo,
+    ):
+        NodeModule(module=module, client=wrapper).run()
+
+    assert excinfo.value is error
+    module.fail_json.assert_not_called()
+
+
+def test_node_read_after_create_failure_is_not_caught(failure):
+    error = _sdk_error(failure)
+    module = _ansible_module("present", kind=NODE_KIND, data={"id": NODE_ID}, file_path=None, fetch_file=False)
+    wrapper = _module_wrapper()
+    created = MagicMock(id=NODE_ID)
+    created.get_raw_graphql_data.return_value = None
+
+    def create(self: NodeModule, kind: str, data: dict[str, Any], file_path: str | None = None) -> None:
+        self.infrahub_node = created
+
+    with (
+        patch.object(wrapper, "fetch_single_node", side_effect=[None, error]),
+        patch.object(NodeModule, "_ensure_object_exists", create),
+        pytest.raises(failure.error_type) as excinfo,
+    ):
+        NodeModule(module=module, client=wrapper).run()
+
+    assert excinfo.value is error
+    module.fail_json.assert_not_called()
+
+
+def test_branch_lookup_failure_names_the_sdk_class(failure):
+    module = _ansible_module("present", name=BRANCH_NAME, description="", sync_with_git=False)
+
+    with _record_errors("fetch_branch") as errors, pytest.raises(ModuleFailedError) as excinfo:
+        BranchModule(module=module, client=_module_wrapper()).run()
+
+    (error,) = errors
+    assert isinstance(error, failure.error_type)
+    # Not unchanged: the `_get_branch` template prints `{exc.__class__}`. Before the change the wrapper handed it
+    # `Exception`, so the message read "... due to <class 'Exception'> <text>"; it now prints the SDK class, for
+    # example "<class 'infrahub_sdk.exceptions.base.ServerNotReachableError'>". The error's text is unchanged.
+    expected = f"An error occurred while retrieving InfrahubBranch {BRANCH_NAME} due to {error.__class__} {error}"
+    message = excinfo.value.result["msg"]
+    assert message == expected
+    assert str(error) in message
+    assert FAKE_TOKEN not in message
+
+
+MISSING_BRANCH_ANSWERS = {
+    "empty_result": {"data": {"Branch": []}},
+    "server_code": {
+        "data": None,
+        "errors": [
+            {
+                "message": f"Branch: {BRANCH_NAME} not found.",
+                "extensions": {"code": "BRANCH_NOT_FOUND", "data": {"branch_name": BRANCH_NAME}},
+            }
+        ],
+    },
+}
+
+
+@pytest.mark.parametrize("answer", list(MISSING_BRANCH_ANSWERS))
+def test_branch_absent_on_missing_branch_is_unchanged(httpx_mock, answer):
+    # One answer only: a delete request after the lookup would find no response and fail the test.
+    httpx_mock.add_response(url=GRAPHQL_URL, json=MISSING_BRANCH_ANSWERS[answer])
+    module = _ansible_module("absent", name=BRANCH_NAME, description="", sync_with_git=False)
+
+    with _record_errors("fetch_branch") as errors, pytest.raises(ModuleExitedError) as excinfo:
+        BranchModule(module=module, client=_module_wrapper()).run()
+
+    assert [type(error) for error in errors] == [BranchNotFoundError]
+    assert excinfo.value.result["changed"] is False
+    assert excinfo.value.result["msg"] == f"InfrahubBranch {BRANCH_NAME} already absent"
+    module.fail_json.assert_not_called()
