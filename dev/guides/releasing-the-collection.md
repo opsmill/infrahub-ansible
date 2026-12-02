@@ -2,25 +2,21 @@
 
 How a release of `opsmill.infrahub` is cut, built, and published to Ansible
 Galaxy. There is no manual version bump and no manual publish command, but
-starting a release is deliberate: you merge to `stable` and then dispatch the
+starting a release is deliberate: you merge changes to `stable` and then dispatch the
 preparation. This guide documents what happens and the levers you pull. For the
 branch model and commit conventions, see
 [../guidelines/git-workflow.md](../guidelines/git-workflow.md).
 
-## Step 1: merge develop into stable
+## Step 1: merge changes into stable
 
-Active development lands on `develop`. A release starts by merging `develop`
-into `stable` (a PR from `develop` to `stable`). Merging does not by itself
-prepare a release.
+Active development lands through pull requests into `stable`. Merging one does
+not by itself prepare a release. When the intended changes are on `stable`,
+dispatch the release preparation workflow.
 
 ## Step 2: dispatch the release preparation
 
 Run **Actions → Push on stable → Run workflow**, and select `stable` as the
-branch. The selector offers the repository's default branch first, which is
-not necessarily `stable` — while `develop` is still the default, leaving the
-selector alone would bump the wrong branch, so `prepare_release` refuses to
-run anywhere but `stable`. Collapsing `develop` into a single `stable` branch
-is specified in `specs/003-collapse-develop-branch/spec.md`.
+branch. The `prepare_release` job refuses to run on another branch.
 
 Leave **version** empty to have `version-drafter-action` compute the next
 version from the merged pull-request labels — that is the usual case. Only the
@@ -103,13 +99,13 @@ does not publish anything.
 
 ## Release checklist
 
-1. Ensure `develop` is green (`invoke lint`, `tests-sanity`, `tests-unit`).
+1. Ensure `stable` is green (`invoke lint`, `tests-sanity`, `tests-unit`).
 2. Confirm each merged PR's `changes/*` label reflects the intended semver bump —
    `version-drafter-action` reads no other label.
 3. Confirm the changes going out carry news fragments in `changelog/` —
    `uv run towncrier build --draft --version <next>` previews exactly what the
    release will say.
-4. Merge `develop` into `stable`.
+4. Confirm the intended pull requests have been merged into `stable`.
 5. Dispatch `trigger-push-stable.yml` from Actions with `stable` selected as the
    branch, leaving **version** empty unless you mean to state it. A
    `chore(release): <version>` pull request should appear, along with the docs

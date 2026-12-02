@@ -89,14 +89,14 @@ Three test tiers ensure collection quality:
 - **Unit tests**: pytest with mocked `InfrahubClientSync` via `@patch`; no external dependencies; cover all state transitions (create, update, delete, no-change, error, check_mode)
 - **Integration tests**: Ansible playbooks in `tests/integration/targets/<name>/tasks/main.yml` exercising the full module-to-API path against a running Infrahub instance
 - **Docker pipeline**: All tests run in Docker via `docker-compose.yml` with multi-stage builds (base, sanity, unittests, integration)
-- **CI**: Linter + sanity + unit tests run on every PR to `develop`
+- **CI**: Linter + sanity + unit tests run on every PR to `stable`
 - **Documentation accuracy**: Any change to a module docstring (`DOCUMENTATION`, `EXAMPLES`, `RETURN`) MUST be followed by `invoke generate-doc` in the same change. The generated plugin reference (`docs/docs/references/plugins/*.mdx`, `docs/docs/readme.mdx`) is regenerated, never hand-edited; edit the source docstrings or the `docs/_templates/` Jinja2 templates instead
 
 ## Constraints and Requirements
 
-- **Python**: >=3.10, <3.14
-- **Ansible**: ansible-core >=2.17.7rc1 (Python 3.10+)
-- **infrahub-sdk**: >=1.5, <2.0 (with `[all]` extras for sync support)
+- **Python**: >=3.11, <3.15
+- **Ansible**: ansible-core >=2.19.0
+- **infrahub-sdk**: >=1.24.0, <2.0 (synchronous client is in the core package)
 - **License**: GPLv3 — copyright header required on every Python file
 - **Linting**: Ruff with `select = ["ALL"]`, line-length 120 (hard limit 150), double quotes, spaces, preview mode enabled
 - **Additional linters**: yamllint, ansible-lint, rumdl, Vale
@@ -104,9 +104,9 @@ Three test tiers ensure collection quality:
 
 ## Development Workflow
 
-- **Branch model**: `develop` (active development), `stable` (releases). Feature branches off `develop`
+- **Branch model**: `stable` is the main development branch. Feature branches start from `stable`
 - **Commit messages**: Conventional format — `feat:`, `fix:`, `docs:`, `chore:`, `test:`
-- **PRs**: Target `develop` branch
+- **PRs**: Target `stable` and carry the applicable release-intent label
 - **Invoke commands**: `invoke lint`, `invoke format`, `invoke tests-all`, `invoke tests-sanity`, `invoke tests-unit`, `invoke tests-integration`, `invoke generate-doc`, `invoke docusaurus`, `invoke galaxy-build`
 - **Docker pipeline**: `docker-compose.yml` orchestrates all test execution
 - **Module creation**: Follow `dev/guides/creating-a-module.md` — stub, action/module_utils, tests, docs, changelog
@@ -124,7 +124,7 @@ These are constitutional non-negotiables (they mirror, and are binding over, the
 - Never hardcode credentials — always provide environment-variable fallbacks (`INFRAHUB_ADDRESS`, `INFRAHUB_API_TOKEN`) and mark token parameters `no_log=True`
 - Never hand-edit generated documentation (`docs/docs/references/plugins/*.mdx`, `docs/docs/readme.mdx`) — regenerate with `invoke generate-doc`
 - Never commit secrets, API keys, or credentials to the repository
-- Never force-push to `stable` or `develop`
+- Never force-push to `stable`
 
 ## Governance
 
