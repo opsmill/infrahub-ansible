@@ -11,7 +11,6 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 from ansible.module_utils.basic import env_fallback
-from ansible_collections.opsmill.infrahub.plugins.module_utils.exception import handle_infrahub_exceptions_decorator
 from ansible_collections.opsmill.infrahub.plugins.module_utils.metrics import RequestCounter, request_count
 from ansible_collections.opsmill.infrahub.plugins.module_utils.peers import PeerWarmer, RefillLedger
 from ansible_collections.opsmill.infrahub.plugins.module_utils.projection import NodeProjection
@@ -77,21 +76,6 @@ TEXT_MIME_TYPES = frozenset(
 )
 
 
-def unwrap_wrapped_error(exc: BaseException) -> BaseException:
-    """Return the SDK error that `handle_infrahub_exceptions` replaced with a bare `Exception`.
-
-    `InfrahubclientWrapper.__init__` wraps every one of its public methods in that
-    decorator, and with no `Display` attached the decorator re-raises the original as
-    `Exception(exc)`. A caller that formats the exception it caught would therefore
-    report the type as "Exception" -- which names nothing -- and chain to the stand-in
-    rather than to the GraphQL, HTTP or timeout error that explains the failure. The
-    original is the stand-in's only argument, so hand that back instead.
-    """
-    if exc.__class__ is Exception and len(exc.args) == 1 and isinstance(exc.args[0], BaseException):
-        return exc.args[0]
-    return exc
-
-
 if HAS_INFRAHUBCLIENT:
     TYPE_MAPPING = {"str": str, "int": int, "float": float, "bool": bool}
 
@@ -132,7 +116,8 @@ if HAS_INFRAHUBCLIENT:
                 branch (str, optional): Branch in which the request is made.
                 timeout (int, optional): Timeout for Infrahub requests in seconds.
                 validate_certs (bool, optional): Whether or not to validate SSL of the Infrahub instance. Defaults to True
-                display (Display, optional): Ansible Display to use during during execution. Defaults to None.
+                display (Display, optional): Ignored. Kept so that existing callers do not change. The wrapper
+                    prints nothing and lets every error from the SDK reach the caller.
             """
             if not isinstance(validate_certs, bool):
                 raise ValueError(f"validate_certs must be a bool, got {type(validate_certs).__name__}")
@@ -164,11 +149,6 @@ if HAS_INFRAHUBCLIENT:
                     ),
                 )
             self.display = display
-            for method_name in dir(self):
-                if callable(getattr(self, method_name)) and not method_name.startswith("_"):
-                    original_method = getattr(self, method_name)
-                    decorated_method = handle_infrahub_exceptions_decorator(self.display)(original_method)
-                    setattr(self, method_name, decorated_method)
 
         def fetch_single_artifact(
             self,
@@ -266,43 +246,6 @@ if HAS_INFRAHUBCLIENT:
             result["changed"] = True
             result["msg"] = f"Successfully triggered regeneration for artifact '{result['artifact_name']}'"
             return result
-
-        def fetch_artifacts(
-            self,
-            filters: dict[str, str] | None = None,
-            branch: str | None = None,
-        ) -> list[dict[str, Any]]:
-            """
-            Retrieve all artifact content
-
-            Parameters:
-                filters (dict[str, str], optional): dict of filters to apply on the query
-                branch (str, optional): Name of the branch to query from. Defaults to default_branch.
-
-            Returns:
-                list[dict]: list of Artifact Content
-            """
-            order = Order(disable=True)
-            results: list[dict[str, Any]] = []
-            nodes = self.fetch_nodes(
-                kind="CoreArtifact",
-                filters=filters,
-                branch=branch,
-                order=order,
-            )
-            for node in nodes:
-                resp = self.client._get(url=f"{self.client.address}/api/storage/object/{node.storage_id.value}")
-                result: dict[str, Any] = {
-                    "json": None,
-                    "text": None,
-                }
-                if node.content_type.value == "application/json":
-                    result["json"] = resp.json()
-                else:
-                    result["text"] = resp.text
-
-                results.append(result)
-            return results
 
         def fetch_single_node(  # noqa: PLR0917
             self,
@@ -1773,7 +1716,7 @@ if HAS_INFRAHUBCLIENT:
                 # reached them. Unwrap first: the decorator hands a Display-less caller
                 # the SDK error boxed in a bare `Exception`, and naming that box reports
                 # the type as "Exception".
-                cause = unwrap_wrapped_error(exc)
+                cause = exc
                 raise Exception(f"Failed to execute the GraphQL query: {type(cause).__name__}: {cause}") from cause
 
             if not response:
