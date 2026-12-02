@@ -7,31 +7,14 @@ __metaclass__ = type
 
 try:
     from infrahub_sdk.exceptions import (
-        BranchNotFoundError,
         GraphQLError,
         NodeInvalidError,
         NodeNotFoundError,
-        SchemaNotFoundError,
     )
 
     HAS_INFRAHUBCLIENT = True
 except ImportError:
     HAS_INFRAHUBCLIENT = False
-
-
-def is_absence(exc: BaseException) -> bool:
-    """Return whether the error says that the requested node, branch or schema does not exist.
-
-    Every other error is a failure. The SDK makes the three absence classes subclasses of
-    `GraphQLError`, so callers test this before any broader class. `NodeInvalidError` is a
-    subclass of `NodeNotFoundError` but reports a node of the wrong kind, so it is a failure.
-    Without the SDK, nothing is an absence.
-    """
-    if not HAS_INFRAHUBCLIENT:
-        return False
-    if isinstance(exc, NodeInvalidError):
-        return False
-    return isinstance(exc, (NodeNotFoundError, BranchNotFoundError, SchemaNotFoundError))
 
 
 def is_node_absence(exc: BaseException) -> bool:

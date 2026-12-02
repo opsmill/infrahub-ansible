@@ -13,12 +13,10 @@ import pytest
 from ansible_collections.opsmill.infrahub.plugins.module_utils import infrahub_utils as iu
 from ansible_collections.opsmill.infrahub.plugins.module_utils.exception import (
     describe_error,
-    is_absence,
     is_node_absence,
 )
 from infrahub_sdk import Config, InfrahubClientSync
 from infrahub_sdk.exceptions import (
-    AuthenticationError,
     BranchNotFoundError,
     GraphQLError,
     NodeInvalidError,
@@ -30,39 +28,11 @@ from infrahub_sdk.exceptions import (
 ADDRESS = "http://infrahub.test"
 
 
-@pytest.mark.parametrize(
-    "exc",
-    [
-        NodeNotFoundError(identifier={"id": ["abc"]}, node_type="BuiltinTag"),
-        BranchNotFoundError(identifier="feature-1"),
-        SchemaNotFoundError(identifier="BuiltinTag"),
-    ],
-    ids=lambda exc: type(exc).__name__,
-)
-def test_is_absence_true_for_not_found_errors(exc):
-    assert is_absence(exc) is True
-
-
-@pytest.mark.parametrize(
-    "exc",
-    [
-        NodeInvalidError(identifier={"id": ["abc"]}, node_type="BuiltinTag"),
-        GraphQLError(errors=[{"message": "bad field"}], query="query { x }"),
-        AuthenticationError(message="token expired"),
-        ServerNotReachableError(address=ADDRESS),
-        ValueError("not an SDK error"),
-    ],
-    ids=lambda exc: type(exc).__name__,
-)
-def test_is_absence_false_for_failures(exc):
-    assert is_absence(exc) is False
-
-
-def test_is_absence_false_without_sdk(monkeypatch):
+def test_node_absence_false_without_sdk(monkeypatch):
     from ansible_collections.opsmill.infrahub.plugins.module_utils import exception
 
     monkeypatch.setattr(exception, "HAS_INFRAHUBCLIENT", False)
-    assert exception.is_absence(SchemaNotFoundError(identifier="BuiltinTag")) is False
+    assert exception.is_node_absence(NodeNotFoundError(identifier={"id": ["abc"]}, node_type="BuiltinTag")) is False
 
 
 def test_describe_error_names_type_and_text():

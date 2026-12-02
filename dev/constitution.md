@@ -6,7 +6,7 @@ Date: 2026-12-02
 Modified principles: Principle IV, "Exception handling" line. The client wrapper
   no longer maps SDK exceptions through handle_infrahub_exceptions_decorator,
   which is deleted. It lets SDK errors through; plugins classify them with
-  is_absence and describe_error. Recorded in dev/adr/0006-wrapper-lets-sdk-errors-through.md,
+  is_node_absence and describe_error where appropriate. Recorded in dev/adr/0006-wrapper-lets-sdk-errors-through.md,
   which supersedes the error-mapping bullet of ADR-0002.
 Added sections: None
 Removed sections: None
@@ -77,7 +77,7 @@ All Infrahub API access is mediated through a single abstraction:
 - **InfrahubclientWrapper**: All API calls go through this wrapper — never call `InfrahubClientSync` directly from modules or action plugins
 - **Conditional imports**: `try/except ImportError` with `HAS_INFRAHUBCLIENT` flag; runtime check before any SDK use. This allows `ansible-doc` and sanity tests to parse files without the SDK installed
 - **Sync-only**: Use `InfrahubClientSync`, never the async `InfrahubClient`
-- **Exception handling**: The wrapper lets SDK errors through unchanged and logs nothing. Each plugin reports a failure once: an absence (`is_absence`) with its not-found message, any other error with `describe_error` (`"<error type>: <error text>"`), both from `plugins/module_utils/exception.py`. See [ADR-0006](adr/0006-wrapper-lets-sdk-errors-through.md)
+- **Exception handling**: Wrapper calls raise SDK failures unless a method explicitly handles them. The artifact and object-file fetch actions use `is_node_absence` for expected missing-node results. Other action and lookup failures use `describe_error`; a `QueryExecutionError` already carries a complete message. Modules retain their `fail_json` messages. See [ADR-0006](adr/0006-wrapper-lets-sdk-errors-through.md)
 - **Environment variable fallbacks**: `INFRAHUB_ADDRESS` for api_endpoint, `INFRAHUB_API_TOKEN` for token
 - **Token security**: `no_log=True` on all token parameters
 

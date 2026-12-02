@@ -51,15 +51,12 @@ unchanged.
   not change. The wrapper logs nothing on failure.
 - `plugins/module_utils/exception.py` holds the classification and description helpers that plugins call
   when they catch an error:
-  - `is_absence(exc)` returns true for `NodeNotFoundError`,
-    `BranchNotFoundError` and `SchemaNotFoundError`. It returns false for
-    `NodeInvalidError` (a subclass of `NodeNotFoundError` that reports a node of
-    the wrong kind) and for every other error.
   - `describe_error(exc)` returns `"<error type>: <error text>"`, or the type
     alone when the text is empty. GraphQL errors use only the server's error
     messages, without echoing the query.
-  - `is_node_absence(exc)` narrows the not-found check to a node lookup. A
-    missing branch or schema kind remains a failure that names its error type.
+  - `is_node_absence(exc)` matches `NodeNotFoundError` for a node lookup but
+    excludes `NodeInvalidError` (a node of the wrong kind). A missing branch or
+    schema kind is handled by its caller or reported with its error type.
 - Each plugin reports a failure once. A missing artifact or node keeps the
   plugin's not-found message. Other errors use `describe_error`.
   `plugins/plugin_utils/errors.py` sets `_include_cause_message = False` on

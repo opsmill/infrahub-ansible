@@ -14,5 +14,5 @@ version numbers into this file.
 
 ## Recent Changes
 
-- 004-wrapper-error-mode: `InfrahubclientWrapper` lets SDK errors through; plugins report a failure once as `<type>: <text>` (`is_absence`, `describe_error` in `plugins/module_utils/exception.py`); minimum `infrahub-sdk` 1.24.0
+- 004-wrapper-error-mode: wrapper failures reach callers; fetch actions use `is_node_absence` for missing nodes, while other action and lookup failures use `describe_error` or the query processor's complete message
 - 001-inventory-fetch-performance: Cut dynamic inventory fetch round-trips — query projection, bounded peer fetches, batched refill
