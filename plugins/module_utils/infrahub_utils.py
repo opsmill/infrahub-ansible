@@ -1842,11 +1842,9 @@ if HAS_INFRAHUBCLIENT:
             """
             try:
                 node = self.wrapper.fetch_branch(name=name)
-            # TODO: Until https://github.com/opsmill/infrahub-sdk-python/issues/269
+            except BranchNotFoundError:
+                return None
             except Exception as exc:
-                if exc.__class__ == BranchNotFoundError:
-                    return None
-
                 self._handle_errors(
                     f"An error occurred while retrieving InfrahubBranch {name} due to {exc.__class__} {exc}"
                 )
