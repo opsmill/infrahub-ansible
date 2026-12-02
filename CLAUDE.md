@@ -8,8 +8,11 @@ at `specs/004-wrapper-error-mode/plan.md`
 
 ## Active Technologies
 
-- Python >=3.11, <3.15 (`pyproject.toml`) + `ansible-core>=2.19.0`; `infrahub-sdk[all]>=1.19.0,<2.0` (synchronous client only) (001-inventory-fetch-performance)
+Supported versions of Python, `ansible-core` and `infrahub-sdk` are declared in `pyproject.toml` (`requires-python`,
+`[project] dependencies`); `requirements.txt` declares what Ansible users install. Read them there; do not copy
+version numbers into this file.
 
 ## Recent Changes
 
+- 004-wrapper-error-mode: `InfrahubclientWrapper` lets SDK errors through; plugins report a failure once as `<type>: <text>` (`is_absence`, `describe_error` in `plugins/module_utils/exception.py`); minimum `infrahub-sdk` 1.24.0
 - 001-inventory-fetch-performance: Cut dynamic inventory fetch round-trips — query projection, bounded peer fetches, batched refill

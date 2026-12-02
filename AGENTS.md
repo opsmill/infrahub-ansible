@@ -11,11 +11,14 @@ This file is the portable router: repo-wide facts every agent needs up front. De
 
 ## Tech Stack
 
+Supported versions are declared in `pyproject.toml` (`requires-python`, `[project] dependencies`, dependency
+groups) and, for what Ansible users install, in `requirements.txt`. Read them there; this table names the tools only.
+
 | Component | Version/Tool |
 |-----------|-------------|
-| Python | >=3.11, <3.15 |
-| ansible-core | >=2.19.0 |
-| infrahub-sdk | >=1.24.0, <2.0 |
+| Python | see `requires-python` in pyproject.toml |
+| ansible-core | see `[project] dependencies` in pyproject.toml |
+| infrahub-sdk | see `[project] dependencies` in pyproject.toml (synchronous client only) |
 | Linter/Formatter | Ruff (pinned in pyproject.toml) |
 | Tests | pytest, ansible-test sanity (Docker-based) |
 | Docs | Docusaurus + Jinja2 generation |
