@@ -51,6 +51,12 @@ class before any other failure.
 class trees would need two absence checks: before 1.24, a server-reported miss is a plain `GraphQLError` that can only
 be recognised by its message text.
 
+**Amendment (2026-12-02)**: The dependency becomes `infrahub-sdk>=1.24.0,<2.0` without the `[all]` extra. With
+`[all]`, SDK 1.24.0 pulls the `ctl` extra, whose `ariadne-codegen` 0.18.0 requires `ruff<0.16`, so the lock cannot
+resolve against the dev group's `ruff==0.16.4`. The collection uses only the core SDK. `autoflake>=2.3.3` is added to
+the `dev` group because `invoke lint` runs autoflake, which was only installed through `ariadne-codegen`.
+`requirements.txt` declares `infrahub-sdk>=1.24.0,<2.0`. The user approved this change on 2026-12-02.
+
 ## R3. One shared classification helper
 
 **Finding**: After the decorator is removed, the plugins need two answers for any caught error: is it an absence,

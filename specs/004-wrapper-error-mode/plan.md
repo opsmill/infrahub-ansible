@@ -18,8 +18,12 @@ object store. The minimum SDK becomes 1.24.0, which also repairs the scheduled s
 
 **Language/Version**: Python >=3.11, <3.15 (`pyproject.toml`)
 
-**Primary Dependencies**: `ansible-core>=2.19.0`; `infrahub-sdk[all]` raised from `>=1.19.0,<2.0` to
-`>=1.24.0,<2.0` (synchronous client only); `httpx` (already a dependency of the SDK)
+**Primary Dependencies**: `ansible-core>=2.19.0`; `infrahub-sdk[all]>=1.19.0,<2.0` becomes
+`infrahub-sdk>=1.24.0,<2.0` without the `[all]` extra (synchronous client only); `httpx` (already a dependency of the
+SDK). The `[all]` extra pulls the `ctl` extra, whose `ariadne-codegen` 0.18.0 requires `ruff<0.16`, which conflicts
+with the dev group's `ruff==0.16.4`; the collection uses only the core SDK. `autoflake>=2.3.3` is added to the `dev`
+group, because `invoke lint` runs autoflake and it was only installed through `ariadne-codegen`. `requirements.txt`
+declares `infrahub-sdk>=1.24.0,<2.0`. The user approved this change on 2026-12-02.
 
 **Storage**: N/A
 

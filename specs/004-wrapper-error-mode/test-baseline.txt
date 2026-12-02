@@ -83,3 +83,16 @@ tests/unit/plugins/module_utils/test_fetch_and_process_resolution.py::test_mergi
 tests/unit/plugins/module_utils/test_fetch_and_process_resolution.py::test_merging_peers_does_not_duplicate_an_equal_peer_without_an_id
 tests/unit/plugins/module_utils/test_fetch_and_process_resolution.py::test_merging_keeps_a_known_peer_id_over_an_unresolved_nested_placeholder
 tests/unit/plugins/module_utils/test_fetch_and_process_resolution.py::test_merging_the_unresolved_placeholder_first_gives_the_same_answer
+
+## T003: unit suite on infrahub-sdk 1.24.0, before any code change
+
+Command: `uv run pytest tests/unit -q`
+Run at: 2026-12-02T09:48:43+00:00
+Result: 234 passed, 1 error in 0.72s
+
+No test fails on the GraphQLError ordering of the decorator (the failure research R2 expected).
+
+tests/unit/plugins/module_utils/test_graphql_roundtrip_benchmark.py::test_single_kind_simple_attrs_roundtrips
+  ERROR at setup (line 41): the fixture builds a NodeSchema with attribute kind "String"; SDK 1.24.0 validates
+  attribute kinds against an enum that has no "String", so pydantic raises ValidationError. The same test passes
+  with infrahub-sdk 1.20.0 (`uv run --with infrahub-sdk==1.20.0 pytest <file>`: 1 passed).
