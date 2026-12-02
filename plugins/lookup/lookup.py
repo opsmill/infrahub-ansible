@@ -36,8 +36,8 @@ options:
     query:
         required: True
         description:
-          - GraphQL query to send to Infrahub to obtain desired data
-        type: str
+          - GraphQL query string or query dictionary to send to Infrahub
+        type: raw
     graph_variables:
         description:
           - dictionary of keys/values to pass into the GraphQL query
@@ -93,12 +93,15 @@ RETURN = """
       - Data result from the Infrahub GraphQL endpoint
     type: dict
 """
-import os
 from typing import Any
 
 from ansible.errors import AnsibleError, AnsibleLookupError
 from ansible.plugins.lookup import LookupBase
 from ansible.utils.display import Display
+from ansible_collections.opsmill.infrahub.plugins.module_utils.connection import (
+    ConnectionOptionsError,
+    connect_infrahub,
+)
 from ansible_collections.opsmill.infrahub.plugins.module_utils.exception import QueryExecutionError
 from ansible_collections.opsmill.infrahub.plugins.module_utils.infrahub_utils import (
     HAS_INFRAHUBCLIENT,
@@ -136,21 +139,13 @@ class LookupModule(LookupBase):
         if not HAS_INFRAHUBCLIENT:
             raise (AnsibleError("infrahub_sdk must be installed to use this plugin"))
 
-        api_endpoint: str | None = kwargs.get("api_endpoint") or os.getenv("INFRAHUB_ADDRESS")
-        token: str | None = kwargs.get("token") or os.getenv("INFRAHUB_API_TOKEN")
-        if api_endpoint is None:
-            raise AnsibleLookupError("Missing Infrahub API Endpoint ")
-        if token is None:
-            raise AnsibleLookupError("Missing Infrahub TOKEN")
-
-        api_endpoint = api_endpoint.strip("/")
-
-        validate_certs = kwargs.get("validate_certs", True)
-        if not isinstance(validate_certs, bool):
-            raise AnsibleLookupError("validate_certs must be a boolean")
-
-        timeout = kwargs.get("timeout", 10)
-        branch = kwargs.get("branch", "main")
+        try:
+            Display().v("Initializing Infrahub Client")
+            client = connect_infrahub(kwargs, factory=InfrahubclientWrapper, display=Display()).wrapper
+        except ConnectionOptionsError as exc:
+            raise AnsibleLookupError(str(exc)) from exc
+        except Exception as exc:
+            raise ansible_error(exc) from exc
 
         if query is None:
             raise AnsibleLookupError("Query parameter was not passed")
@@ -163,15 +158,6 @@ class LookupModule(LookupBase):
 
         results = []
         try:
-            Display().v("Initializing Infrahub Client")
-            client = InfrahubclientWrapper(
-                api_endpoint=api_endpoint,
-                token=token,
-                branch=branch,
-                timeout=timeout,
-                validate_certs=validate_certs,
-                display=Display(),
-            )
             processor = InfrahubQueryProcessor(client=client, display=Display())
             Display().v("Processing Query")
             response = processor.fetch_and_process(query=graphql_query, variables=graph_variables)

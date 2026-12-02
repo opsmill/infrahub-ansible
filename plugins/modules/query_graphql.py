@@ -36,8 +36,8 @@ options:
     query:
         required: True
         description:
-            - GraphQL query parameters or filters to send to Infrahub to obtain desired data
-        type: str
+            - GraphQL query string or query dictionary to send to Infrahub
+        type: raw
     graph_variables:
         description:
             - Dictionary of keys/values to pass into the GraphQL query
@@ -123,7 +123,7 @@ def main() -> None:
             timeout=dict(required=False, type="int", default=10),
             validate_certs=dict(required=False, type="bool", default=True),
             branch=dict(required=False, type="str", default="main"),
-            query=dict(required=True, type="str"),
+            query=dict(required=True, type="raw"),
             graph_variables=dict(required=False, type="dict", default={}),
             update_hostvars=dict(required=False, type="bool", default=False),
         ),

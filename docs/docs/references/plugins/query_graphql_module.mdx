@@ -14,7 +14,7 @@ Queries Infrahub via its GraphQL API through Infrahub SDK
 | `api_endpoint` | `str` | No |  | Endpoint of the Infrahub API, optional env=INFRAHUB_ADDRESS |
 | `token` | `str` | No |  | The API token created through Infrahub, optional env=INFRAHUB_API_TOKEN |
 | `timeout` | `int` | No | 10 | Timeout for Infrahub requests in seconds |
-| `query` | `str` | Yes |  | GraphQL query parameters or filters to send to Infrahub to obtain desired data |
+| `query` | `raw` | Yes |  | GraphQL query string or query dictionary to send to Infrahub |
 | `graph_variables` | `dict` | No | {} | Dictionary of keys/values to pass into the GraphQL query |
 | `branch` | `str` | No | main | Branch in which the request is made |
 | `validate_certs` | `bool` | No | True | Whether or not to validate SSL of the Infrahub instance |

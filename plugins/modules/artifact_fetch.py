@@ -125,7 +125,7 @@ def main() -> None:
         required_together=required_together,
         mutually_exclusive=mutually_exclusive,
         required_one_of=required_one_of,
-        supports_check_mode=False,
+        supports_check_mode=True,
     )
 
 

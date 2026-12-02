@@ -7,13 +7,16 @@ from __future__ import absolute_import, annotations, division, print_function
 __metaclass__ = type
 
 import base64
-import os
 from pathlib import Path
 from typing import Any
 
 from ansible.errors import AnsibleError
 from ansible.plugins.action import ActionBase
 from ansible.utils.display import Display
+from ansible_collections.opsmill.infrahub.plugins.module_utils.connection import (
+    ConnectionOptionsError,
+    connect_infrahub,
+)
 from ansible_collections.opsmill.infrahub.plugins.module_utils.exception import is_node_absence
 from ansible_collections.opsmill.infrahub.plugins.module_utils.infrahub_utils import (
     HAS_INFRAHUBCLIENT,
@@ -46,20 +49,15 @@ class ActionModule(ActionBase):
         args = self._task.args
 
         # Credentials
-        api_endpoint = args.get("api_endpoint") or os.getenv("INFRAHUB_ADDRESS")
-        token = args.get("token") or os.getenv("INFRAHUB_API_TOKEN")
-        if api_endpoint is None:
-            raise AnsibleError("Missing Infrahub API Endpoint")
-        if token is None:
-            raise AnsibleError("Missing Infrahub TOKEN")
-        api_endpoint = api_endpoint.strip("/")
-
-        validate_certs = args.get("validate_certs", True)
-        if not isinstance(validate_certs, bool):
-            raise AnsibleError("validate_certs must be a boolean")
-
-        timeout = args.get("timeout", 10)
-        branch = args.get("branch", "main")
+        try:
+            Display().v("Initializing Infrahub Client")
+            connection = connect_infrahub(args, factory=InfrahubclientWrapper, display=Display())
+        except ConnectionOptionsError as exc:
+            raise AnsibleError(str(exc)) from exc
+        except Exception as exc:
+            raise ansible_error(exc) from exc
+        client = connection.wrapper
+        branch = connection.branch
 
         # Module-specific args
         kind = args.get("kind")
@@ -72,16 +70,6 @@ class ActionModule(ActionBase):
             raise AnsibleError("One of 'node_id' or 'hfid' is required")
 
         try:
-            Display().v("Initializing Infrahub Client")
-            client = InfrahubclientWrapper(
-                api_endpoint=api_endpoint,
-                token=token,
-                branch=branch,
-                timeout=timeout,
-                validate_certs=validate_certs,
-                display=Display(),
-            )
-
             Display().v(f"Fetching CoreFileObject node kind={kind}")
             try:
                 node = client.fetch_single_node(

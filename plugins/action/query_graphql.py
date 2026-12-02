@@ -5,12 +5,15 @@ from __future__ import absolute_import, annotations, division, print_function
 
 __metaclass__ = type
 
-import os
 from typing import Any
 
 from ansible.errors import AnsibleError
 from ansible.plugins.action import ActionBase
 from ansible.utils.display import Display
+from ansible_collections.opsmill.infrahub.plugins.module_utils.connection import (
+    ConnectionOptionsError,
+    connect_infrahub,
+)
 from ansible_collections.opsmill.infrahub.plugins.module_utils.exception import QueryExecutionError
 from ansible_collections.opsmill.infrahub.plugins.module_utils.infrahub_utils import (
     HAS_INFRAHUBCLIENT,
@@ -63,21 +66,14 @@ class ActionModule(ActionBase):
 
         args = self._task.args
 
-        api_endpoint = args.get("api_endpoint") or os.getenv("INFRAHUB_ADDRESS")
-        token = args.get("token") or os.getenv("INFRAHUB_API_TOKEN")
-        if api_endpoint is None:
-            raise AnsibleError("Missing Infrahub API Endpoint")
-        if token is None:
-            raise AnsibleError("Missing Infrahub TOKEN")
-
-        api_endpoint = api_endpoint.strip("/")
-
-        validate_certs = args.get("validate_certs", True)
-        if not isinstance(validate_certs, bool):
-            raise AnsibleError("validate_certs must be a boolean")
-
-        timeout = args.get("timeout", 10)
-        branch = args.get("branch", "main")
+        try:
+            Display().v("Initializing Infrahub Client")
+            connection = connect_infrahub(args, factory=InfrahubclientWrapper, display=Display())
+        except ConnectionOptionsError as exc:
+            raise AnsibleError(str(exc)) from exc
+        except Exception as exc:
+            raise ansible_error(exc) from exc
+        client = connection.wrapper
 
         query = args.get("query")
         graph_variables = args.get("graph_variables")
@@ -86,6 +82,8 @@ class ActionModule(ActionBase):
             raise AnsibleError("Query parameter was not passed")
         if isinstance(query, (dict, str)):
             graphql_query = query
+        else:
+            raise AnsibleError("Query parameter must be either a string or a dictionary")
         if graph_variables is not None and not isinstance(graph_variables, dict):
             raise AnsibleError("graph_variables parameter must be a list of dict")
         if not isinstance(update_hostvars, bool):
@@ -93,15 +91,6 @@ class ActionModule(ActionBase):
 
         results = {}
         try:
-            Display().v("Initializing Infrahub Client")
-            client = InfrahubclientWrapper(
-                api_endpoint=api_endpoint,
-                token=token,
-                branch=branch,
-                timeout=timeout,
-                validate_certs=validate_certs,
-                display=Display(),
-            )
             processor = InfrahubQueryProcessor(client=client, display=Display())
             Display().v("Processing Query")
             response = processor.fetch_and_process(query=graphql_query, variables=graph_variables)

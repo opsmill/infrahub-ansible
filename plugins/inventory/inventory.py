@@ -180,7 +180,6 @@ RETURN = """
 """
 import hashlib
 import json
-import os
 from functools import partial
 from typing import TYPE_CHECKING, Any
 
@@ -190,6 +189,10 @@ if TYPE_CHECKING:
 from ansible.errors import AnsibleError
 from ansible.module_utils.ansible_release import __version__ as ansible_version
 from ansible.plugins.inventory import BaseInventoryPlugin, Cacheable, Constructable
+from ansible_collections.opsmill.infrahub.plugins.module_utils.connection import (
+    ConnectionOptionsError,
+    connect_infrahub,
+)
 from ansible_collections.opsmill.infrahub.plugins.module_utils.infrahub_utils import (
     HAS_INFRAHUBCLIENT,
     InfrahubclientWrapper,
@@ -262,7 +265,7 @@ class InventoryModule(BaseInventoryPlugin, Constructable, Cacheable):
         Handle Infrahub API authentication
         """
         if version.parse(ansible_version) < version.parse("2.11"):
-            self.token = self.get_option("token") or os.getenv("INFRAHUB_API_TOKEN")
+            self.token = self.get_option("token")
         else:
             self.templar.available_variables = self._vars
             self.token = self.templar.template(self.get_option("token"), fail_on_undefined=False)
@@ -496,15 +499,7 @@ class InventoryModule(BaseInventoryPlugin, Constructable, Cacheable):
         except ValueError as exc:
             raise (AnsibleError(str(exc)))
 
-        self.display.v("Initializing Infrahub Client")
-        client = InfrahubclientWrapper(
-            api_endpoint=self.api_endpoint,
-            branch=self.branch,
-            token=self.token,
-            timeout=self.timeout,
-            validate_certs=self.validate_certs,
-            display=self.display,
-        )
+        client = self.connection.wrapper
         processor = InfrahubNodesProcessor(client=client, display=self.display)
 
         host_node_attributes, need_to_load_from_api = self._fetch_from_cache()
@@ -539,19 +534,7 @@ class InventoryModule(BaseInventoryPlugin, Constructable, Cacheable):
         self.use_cache = cache
         self.user_cache_setting = self.get_option("cache")
 
-        # Handle extra "/" from api_endpoint configuration and trim if necessary
-        self.api_endpoint = self.get_option("api_endpoint").strip("/")
-        self.validate_certs = self.get_option("validate_certs")
-
-        self.api_endpoint = self.get_option("api_endpoint") or os.getenv("INFRAHUB_ADDRESS")
-        if self.api_endpoint is None:
-            raise AnsibleError("Missing Infrahub API Endpoint.")
-
-        self.api_endpoint = self.api_endpoint.strip("/")
-        self.timeout = self.get_option("timeout")
         self.prefetch_relationships = self.get_option("prefetch_relationships", True)
-        self.validate_certs = self.get_option("validate_certs", True)
-        self.branch = self.get_option("branch")
         self.nodes = self.get_option("nodes")
 
         self.strict = self.get_option("strict")
@@ -561,7 +544,27 @@ class InventoryModule(BaseInventoryPlugin, Constructable, Cacheable):
         self.hostnames = self.get_option("hostnames") or []
 
         self._set_authorization()
-        if self.token is None:
-            raise AnsibleError("Missing Infrahub Token.")
+        if not HAS_INFRAHUBCLIENT:
+            raise AnsibleError("infrahub_sdk must be installed to use this plugin")
+        self.display.v("Initializing Infrahub Client")
+        try:
+            self.connection = connect_infrahub(
+                {
+                    "api_endpoint": self.get_option("api_endpoint"),
+                    "token": self.token,
+                    "branch": self.get_option("branch"),
+                    "timeout": self.get_option("timeout"),
+                    "validate_certs": self.get_option("validate_certs"),
+                },
+                factory=InfrahubclientWrapper,
+                display=self.display,
+            )
+        except ConnectionOptionsError as exc:
+            raise AnsibleError(str(exc)) from exc
+        self.api_endpoint = self.connection.api_endpoint
+        self.token = self.connection.token
+        self.branch = self.connection.branch
+        self.timeout = self.connection.timeout
+        self.validate_certs = self.connection.validate_certs
 
         self.main()

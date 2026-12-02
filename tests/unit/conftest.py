@@ -16,6 +16,7 @@ from __future__ import absolute_import, annotations, division, print_function
 __metaclass__ = type
 
 import contextlib
+import hashlib
 import sys
 import tempfile
 from pathlib import Path
@@ -24,7 +25,8 @@ from pathlib import Path
 def _bootstrap_collection_namespace() -> None:
     repo_root = Path(__file__).resolve().parents[2]
 
-    base = Path(tempfile.gettempdir()) / "opsmill-infrahub-collection-shim"
+    repo_id = hashlib.sha256(str(repo_root).encode()).hexdigest()[:12]
+    base = Path(tempfile.gettempdir()) / f"opsmill-infrahub-collection-shim-{repo_id}"
     target = base / "ansible_collections" / "opsmill" / "infrahub"
 
     if not target.exists():
