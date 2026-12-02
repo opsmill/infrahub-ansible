@@ -118,6 +118,9 @@ after the change.
 - **An inventory kind with no schema**: today's message is "no schema found, or the schema lookup failed", because
   the plugin cannot tell the two apart. After the change, a missing schema gives "no schema found for kind X", and any
   other error is named with its cause.
+- **A file object that does not exist**: `object_file_fetch` reports a missing node and a failed call with the same
+  message today, which asks to run with `-vvv`. After the change, a missing node gives "{kind} node (id=…) not
+  found", and any other error is named with its cause.
 - **Artifact generate**: it keeps its current request to Infrahub, because the SDK's public generate call does not
   pass the branch. A failure of that request is still named with its cause. Whether the generation itself succeeds
   is not checked (issue #404, defect 1).
@@ -173,10 +176,13 @@ after the change.
 ### Measurable Outcomes
 
 - **SC-001**: In 100% of the 40 cases of the failure matrix, the message at default verbosity names the cause, and
-  no message asks the operator to re-run with `-vvv`.
+  no message asks the operator to re-run with `-vvv`. For the inventory, the lookup plugin and the four actions, the
+  cause is the error type and its text (FR-002). For the `node` and `branch` modules, it is the error text, as today
+  (FR-005).
 - **SC-002**: No case of the failure matrix is reported as "not found".
 - **SC-003**: For each entry point, a request for something that does not exist gives the same not-found message as
-  before the change, except the inventory's unknown-kind line described in Edge Cases.
+  before the change, except the inventory's unknown-kind line and the `object_file_fetch` line described in Edge
+  Cases.
 - **SC-004**: In every case of the failure matrix, the cause appears exactly once in the output at default
   verbosity.
 - **SC-005**: When nothing fails, the inventory output is identical to the output before the change for the four
