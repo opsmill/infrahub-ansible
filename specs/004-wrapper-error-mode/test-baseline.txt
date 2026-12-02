@@ -119,3 +119,37 @@ Each baseline test id and its replacement:
   the unresponsive server is covered by `test_failure_names_the_cause_and_chains_it[server_not_responsive]`
 - `test_typo_free_message` -> `test_typo_free_message` (unchanged)
 - `test_successful_query_is_returned_unchanged` -> `test_successful_query_is_returned_unchanged` (unchanged)
+
+## T020: test_peers.py after the rewrite
+
+Command: `uv run pytest --collect-only -q tests/unit/plugins/module_utils/test_peers.py`
+Run at: 2026-12-02T10:14:25+00:00
+Result: 24 tests collected (24 before)
+
+Each removed test id and its replacement:
+
+- `test_warm_records_nothing_when_the_fetch_is_swallowed` -> `test_warm_hands_the_raised_error_to_on_error_and_loads_nothing`
+  (the fetch raises instead of returning None; `on_error` receives the original exception, not a placeholder
+  `RuntimeError`)
+- `test_warm_counts_a_swallowed_batch_as_failed_not_as_a_batch` -> `test_warm_counts_a_raised_batch_as_failed_not_as_a_batch`
+  (a batch whose fetch raises counts as `failed`, not as a batch)
+
+`test_warm_survives_one_bad_kind` is unchanged.
+
+## T021: test_fetch_and_process_resolution.py after the rewrite
+
+Command: `uv run pytest --collect-only -q tests/unit/plugins/module_utils/test_fetch_and_process_resolution.py`
+Run at: 2026-12-02T10:14:25+00:00
+Result: 47 tests collected (44 before)
+
+Each removed test id and its replacement:
+
+- `test_a_swallowed_fetch_is_a_failure_not_an_empty_result` -> `test_a_raised_fetch_records_its_description`
+  (a `fetch_nodes` that raises records `describe_error(exc)` for that kind; the all-kinds-failed run is still
+  covered by `test_all_kinds_failing_raises_instead_of_returning_empty`)
+
+Modified: `test_failure_detail_names_every_broken_kind` now checks the whole message, whose reason for each kind is
+`describe_error(exc)` (`KindA: RuntimeError: boom`) instead of `str(exc)` (`KindA: boom`).
+
+Added: `test_a_raised_schema_lookup_records_its_description`, `test_a_failed_peer_kind_is_warned_once_with_its_description`,
+`test_a_failed_peer_kind_without_a_display_does_not_stop_the_run`.

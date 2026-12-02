@@ -15,7 +15,9 @@ the answers of the artifact storage endpoint. The self-tests pin the SDK error t
 from __future__ import annotations
 
 import json
+import os
 import re
+import sys
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any
 from unittest.mock import MagicMock, patch
@@ -23,6 +25,9 @@ from unittest.mock import MagicMock, patch
 import httpx
 import pytest
 from ansible.errors import AnsibleError
+from ansible.inventory.data import InventoryData
+from ansible.parsing.dataloader import DataLoader
+from ansible.plugins.loader import inventory_loader
 from ansible_collections.opsmill.infrahub.plugins.action import artifact_fetch as artifact_fetch_action
 from ansible_collections.opsmill.infrahub.plugins.action import artifact_generate as artifact_generate_action
 from ansible_collections.opsmill.infrahub.plugins.action import object_file_fetch as object_file_fetch_action
@@ -472,3 +477,173 @@ def test_artifact_fetch_storage_error_is_not_returned_as_content(
     assert_reported_once(str(excinfo.value), captured_display.output, cause)
     # The task fails: the error body never comes back as the artifact's `json` or `text`.
     assert json.dumps(error_body) not in str(excinfo.value)
+
+
+# Matrix: the inventory plugin.
+#
+# `InventoryModule.parse()` runs against the mock Infrahub with the real client wrapper and the real processor. The
+# wrapper is patched only to put the requested node kinds in the SDK's schema cache, so that the first request for a
+# kind is its GraphQL query; `test_inventory_schema_lookup_failure_names_the_cause` leaves the cache empty to check the
+# schema download instead.
+
+DEVICE_KIND = "TestingDevice"
+CIRCUIT_KIND = "TestingCircuit"
+MISSING_KIND = "TestingMissing"
+INVENTORY_SCHEMAS = [
+    {"name": "Device", "namespace": "Testing", "attributes": [{"name": "name", "kind": "Text"}]},
+    {"name": "Circuit", "namespace": "Testing", "attributes": [{"name": "name", "kind": "Text"}]},
+]
+SCHEMA_URL = re.compile(rf"^{re.escape(ADDRESS)}/api/schema.*")
+
+
+def _inventory_schema_nodes() -> dict[str, Any]:
+    nodes = {}
+    for schema in INVENTORY_SCHEMAS:
+        api_schema = NodeSchema(**schema).convert_api()
+        nodes[api_schema.kind] = api_schema
+    return nodes
+
+
+def _inventory_seeded_wrapper(**kwargs: object) -> iu.InfrahubclientWrapper:
+    """The real client wrapper, with the inventory's node kinds already in the SDK's schema cache."""
+    wrapper = iu.InfrahubclientWrapper(**kwargs)
+    wrapper.client.schema.cache["main"] = BranchSchema(hash="failure-matrix", nodes=_inventory_schema_nodes())
+    return wrapper
+
+
+def _inventory_config(tmp_path, kinds: list[str]) -> str:
+    lines = ["plugin: opsmill.infrahub.inventory", "timeout: 1", "nodes:"]
+    for kind in kinds:
+        lines += [f"  {kind}:", "    include:", "      - name"]
+    path = tmp_path / "infrahub.yml"
+    path.write_text("\n".join(lines) + "\n")
+    return str(path)
+
+
+def _run_inventory(tmp_path, kinds: list[str], seed_schemas: bool = True) -> InventoryData:
+    """Run `InventoryModule.parse()` for these kinds against the mock Infrahub."""
+    # `tests/unit/plugins/conftest.py` makes the plugin loadable.
+    plugin = inventory_loader.get("opsmill.infrahub.inventory")
+    plugin_module = sys.modules[type(plugin).__module__]
+    env = {"INFRAHUB_ADDRESS": ADDRESS, "INFRAHUB_API_TOKEN": FAKE_TOKEN}
+    wrapper = _inventory_seeded_wrapper if seed_schemas else iu.InfrahubclientWrapper
+    with patch.dict(os.environ, env), patch.object(plugin_module, "InfrahubclientWrapper", wrapper):
+        plugin.parse(InventoryData(), DataLoader(), _inventory_config(tmp_path, kinds), cache=False)
+    return plugin.inventory
+
+
+def _node_edge(kind: str, node_id: str, name: str) -> dict[str, Any]:
+    return {
+        "node": {
+            "id": node_id,
+            "__typename": kind,
+            "display_label": name,
+            "hfid": None,
+            "name": {"value": name},
+        }
+    }
+
+
+def _answer_queries(refused_kind: str) -> Callable[[httpx.Request], httpx.Response]:
+    """Answer each kind's GraphQL query with one node, and refuse the query of `refused_kind` with a 403."""
+
+    def answer(request: httpx.Request) -> httpx.Response:
+        query = json.loads(request.content)["query"]
+        if refused_kind in query:
+            return httpx.Response(status_code=403, json={"errors": [{"message": "request refused with status 403"}]})
+        kind = next(schema["namespace"] + schema["name"] for schema in INVENTORY_SCHEMAS if schema["name"] in query)
+        node_id = f"{kind.lower()}-1"
+        return httpx.Response(
+            status_code=200, json={"data": {kind: {"count": 1, "edges": [_node_edge(kind, node_id, node_id)]}}}
+        )
+
+    return answer
+
+
+def _warnings(captured: CapturedDisplay) -> list[str]:
+    return [text for method, text in captured.lines if method == "warning"]
+
+
+def test_inventory_one_failed_kind_keeps_the_other_hosts(tmp_path, httpx_mock, captured_display):
+    httpx_mock.add_callback(_answer_queries(refused_kind=CIRCUIT_KIND), url=GRAPHQL_URL, is_reusable=True)
+
+    inventory = _run_inventory(tmp_path, [DEVICE_KIND, CIRCUIT_KIND])
+
+    assert list(inventory.hosts) == ["testingdevice-1"]
+    warnings = _warnings(captured_display)
+    assert len(warnings) == 1, warnings
+    prefix = f"Failed to fetch_nodes for kind '{CIRCUIT_KIND}': AuthenticationError: "
+    assert warnings[0].startswith(prefix), warnings[0]
+    cause = warnings[0].removeprefix(f"Failed to fetch_nodes for kind '{CIRCUIT_KIND}': ")
+    assert "-vvv" not in warnings[0]
+    # Every line, including those printed at -vvv and through `display.debug`, names the cause once.
+    assert_reported_once("", captured_display.output, cause)
+
+
+def test_inventory_every_failed_kind_fails_the_run(tmp_path, httpx_mock, captured_display):
+    _install_status(403)(httpx_mock)
+
+    with pytest.raises(AnsibleError) as excinfo:
+        _run_inventory(tmp_path, [DEVICE_KIND, CIRCUIT_KIND])
+
+    message = str(excinfo.value)
+    match = re.fullmatch(
+        rf"No nodes could be fetched\. Failures -- {CIRCUIT_KIND}: (?P<circuit>.+); {DEVICE_KIND}: (?P<device>.+)",
+        message,
+    )
+    assert match, message
+    assert match["circuit"] == match["device"]
+    assert match["device"].startswith("AuthenticationError: ")
+    # The run's message is the only place the cause appears: once per kind, and in no warning.
+    assert f"{message}\n{captured_display.output}".count(match["device"]) == 2
+    assert _warnings(captured_display) == []
+    assert FAKE_TOKEN not in f"{message}\n{captured_display.output}"
+
+
+def test_inventory_kind_without_schema_says_no_schema_found(tmp_path, httpx_mock, captured_display):
+    # The kind is not in the cache, so the SDK downloads the schema once more; the server does not know it either.
+    schema_root = {
+        "main": "failure-matrix",
+        "nodes": [node.model_dump(mode="json") for node in _inventory_schema_nodes().values()],
+        "generics": [],
+    }
+    httpx_mock.add_response(url=SCHEMA_URL, json=schema_root, is_reusable=True)
+
+    with pytest.raises(AnsibleError) as excinfo:
+        _run_inventory(tmp_path, [MISSING_KIND])
+
+    assert str(excinfo.value) == f"No nodes could be fetched. Failures -- {MISSING_KIND}: no schema found"
+    assert _warnings(captured_display) == [f"No schema available for kind '{MISSING_KIND}', skipping it"]
+
+
+def test_inventory_single_kind_failure_names_the_cause(tmp_path, failure, captured_display):
+    with pytest.raises(AnsibleError) as excinfo:
+        _run_inventory(tmp_path, [DEVICE_KIND])
+
+    message = str(excinfo.value)
+    prefix = f"No nodes could be fetched. Failures -- {DEVICE_KIND}: "
+    assert message.startswith(f"{prefix}{failure.error_type.__name__}: "), message
+    assert "-vvv" not in message
+    assert_reported_once(message, captured_display.output, message.removeprefix(prefix))
+
+
+# The schema download is the first request for a kind when the cache is empty. It fails differently from a GraphQL
+# query: the SDK raises `httpx.HTTPStatusError` for 401 and 403, and reads a GraphQL error body as a schema without
+# the kind, so the kind is reported as having no schema.
+SCHEMA_LOOKUP_OUTCOMES = {
+    "unreachable": "ServerNotReachableError: ",
+    "timeout": "ServerNotResponsiveError: ",
+    "http_401": "HTTPStatusError: Client error '401 Unauthorized'",
+    "http_403": "HTTPStatusError: Client error '403 Forbidden'",
+    "graphql_errors": "no schema found",
+}
+
+
+def test_inventory_schema_lookup_failure_names_the_cause(tmp_path, failure, captured_display):
+    with pytest.raises(AnsibleError) as excinfo:
+        _run_inventory(tmp_path, [DEVICE_KIND], seed_schemas=False)
+
+    message = str(excinfo.value)
+    prefix = f"No nodes could be fetched. Failures -- {DEVICE_KIND}: "
+    assert message.startswith(f"{prefix}{SCHEMA_LOOKUP_OUTCOMES[failure.name]}"), message
+    assert_reported_once(message, captured_display.output, message.removeprefix(prefix))

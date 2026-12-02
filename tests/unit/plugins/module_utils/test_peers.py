@@ -248,16 +248,20 @@ def test_warm_does_not_record_ids_the_fetch_did_not_return():
     assert warmer.loaded == {"s1"}
 
 
-def test_warm_records_nothing_when_the_fetch_is_swallowed():
-    """The wrapper's exception decorator returns None instead of raising.
+def test_warm_hands_the_raised_error_to_on_error_and_loads_nothing():
+    """A fetch that raises reaches ``on_error`` with the original exception.
 
-    Nothing is loaded, and the failure still has to reach ``on_error``: that callback
-    is what raises the caller's per-kind WARNING, so without it the kind silently
-    contributes no peers.
+    Nothing is loaded, and the callback receives the error the wrapper let through, so
+    the caller's per-kind warning can name its type and text.
     """
     errors = []
+    refused = PermissionError("request refused with status 403")
+
+    def fetch(**kwargs):
+        raise refused
+
     warmer = PeerWarmer(
-        fetch=lambda **kwargs: None,
+        fetch=fetch,
         store=SimpleNamespace(get=lambda key, raise_when_missing=True: None),
         on_error=lambda kind, exc: errors.append((kind, exc)),
     )
@@ -265,9 +269,7 @@ def test_warm_records_nothing_when_the_fetch_is_swallowed():
     warmer.warm({"LocationSite": {"s1"}})
 
     assert warmer.loaded == set()
-    assert [kind for kind, _exc in errors] == ["LocationSite"]
-    assert "fetch failed" in str(errors[0][1])
-    # Counted once, by the branch that saw the None -- not again by the `except`.
+    assert errors == [("LocationSite", refused)]
     assert warmer.stats["LocationSite"]["failed"] == 1
 
 
@@ -287,14 +289,13 @@ def test_ledger_ignores_a_peer_the_warmer_already_loaded_in_full():
     assert not ledger
 
 
-def test_warm_counts_a_swallowed_batch_as_failed_not_as_a_batch():
-    """A ``None`` return is a failure the wrapper already swallowed.
+def test_warm_counts_a_raised_batch_as_failed_not_as_a_batch():
+    """A batch whose fetch raises is counted as failed, not as a batch that came back."""
 
-    ``handle_infrahub_exceptions_decorator`` logs and returns ``None`` rather than
-    raising whenever a Display is attached, which is always in the inventory, so the
-    ``except`` never fires. Counting it as a batch that worked hides the failure.
-    """
-    warmer = _warmer(fetch=lambda **kwargs: None)
+    def fetch(**kwargs):
+        raise RuntimeError("boom")
+
+    warmer = _warmer(fetch=fetch)
 
     calls = warmer.warm({"LocationSite": {"s1"}})
 

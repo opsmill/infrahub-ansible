@@ -913,6 +913,17 @@ if HAS_INFRAHUBCLIENT:
         # Kinds that could not be fetched, and why. A kind that returned no nodes is
         # not a failure -- it answered, the answer was empty.
         failures: dict[str, str] = field(default_factory=dict)
+        # One warning per kind whose schema lookup or query raised. They are printed
+        # only when other kinds returned hosts: when every kind failed, the run fails
+        # with a message that already names each cause, and printing them as well would
+        # show each cause twice.
+        failure_warnings: list[str] = field(default_factory=list)
+
+        def record_failure(self, kind: str, exc: BaseException) -> None:
+            """Record a kind whose schema lookup or query raised, with the error's type and text."""
+            description = describe_error(exc)
+            self.failures[kind] = description
+            self.failure_warnings.append(f"Failed to fetch_nodes for kind '{kind}': {description}")
 
     class InfrahubNodesProcessor(InfrahubBaseProcessor):
         @staticmethod
@@ -993,6 +1004,10 @@ if HAS_INFRAHUBCLIENT:
                 self._report_run_cost(requests_before=requests_before, fetched=fetched)
                 return None
 
+            if self.display:
+                for warning in fetched.failure_warnings:
+                    self.display.warning(warning)
+
             warmer = PeerWarmer(
                 fetch=self.wrapper.fetch_nodes,
                 store=self.wrapper.client.store,
@@ -1000,11 +1015,7 @@ if HAS_INFRAHUBCLIENT:
                 # once `count - (offset + pagination_size)` goes negative, so a chunk of
                 # exactly `pagination_size` costs a second, empty round-trip.
                 page_size=max(1, self.wrapper.client.pagination_size - 1),
-                on_error=lambda kind, exc: self._handle_display(
-                    exception=exc,
-                    message=f"Failed to fetch peers for kind '{kind}'",
-                    level="WARNING",
-                ),
+                on_error=self._warn_peer_failure,
                 order=Order(disable=True),
             )
             peer_batches = self._warm_peers(warmer=warmer, fetched=fetched)
@@ -1180,6 +1191,15 @@ if HAS_INFRAHUBCLIENT:
                 return []
             return ["Inventory fetch cost, by kind:", *lines]
 
+        def _warn_peer_failure(self, kind: str, exc: Exception) -> None:
+            """Warn once that the peers of a kind could not be fetched, naming the cause.
+
+            `display.warning` is called directly: `_handle_display` also prints the
+            message through `display.debug`, which would show the cause twice.
+            """
+            if self.display:
+                self.display.warning(f"Failed to fetch peers for kind '{kind}': {describe_error(exc)}")
+
         def _fetch_host_nodes(self, nodes: dict[str, Any], prefetch_relationships: bool | None) -> HostFetch:
             """Fetch every requested kind, narrowed to what the user actually asked for.
 
@@ -1194,24 +1214,23 @@ if HAS_INFRAHUBCLIENT:
             order = Order(disable=True)
 
             for node_kind in nodes:
-                # `raise_when_missing=False` makes an unknown kind return None here
-                # regardless of whether the wrapper's exception decorator is installed.
-                # Relying on the decorator alone is not enough: it is attached in
-                # __init__, so any caller that builds the wrapper another way gets the
-                # raw SchemaNotFoundError instead.
-                node_schema = self.wrapper.fetch_single_schema(kind=node_kind, raise_when_missing=False)
+                # `raise_when_missing=False` makes an unknown kind return None; any
+                # other failure of the lookup raises.
+                try:
+                    node_schema = self.wrapper.fetch_single_schema(kind=node_kind, raise_when_missing=False)
+                except Exception as exc:
+                    fetched.record_failure(node_kind, exc)
+                    continue
                 if node_schema is None:
                     # An unknown kind -- a typo, or a kind that does not exist on this
                     # branch. Skip it the way a failed fetch is skipped: reading
                     # attribute_names off None would abort the whole inventory over one
-                    # bad entry. It can also mean the lookup itself failed and the
-                    # wrapper's decorator swallowed it (server unreachable, bad token),
-                    # which is why the wording does not promise the kind is unknown.
+                    # bad entry.
                     self._handle_display(
                         message=f"No schema available for kind '{node_kind}', skipping it",
                         level="WARNING",
                     )
-                    fetched.failures[node_kind] = "no schema found, or the schema lookup failed"
+                    fetched.failures[node_kind] = "no schema found"
                     continue
                 fetched.schemas[node_kind] = node_schema
                 node_options = nodes.get(node_kind) or {}
@@ -1239,27 +1258,7 @@ if HAS_INFRAHUBCLIENT:
                         order=order,
                     )
                 except Exception as exc:
-                    self._handle_display(
-                        exception=exc,
-                        message=f"Failed to fetch_nodes for kind '{node_kind}'",
-                        level="WARNING",
-                    )
-                    fetched.failures[node_kind] = str(exc) or type(exc).__name__
-                    continue
-
-                if nodes_from_kind is None:
-                    # `None` is not an empty result: the wrapper's exception decorator
-                    # logs the failure and returns nothing rather than raising whenever a
-                    # Display is attached -- which it always is in the inventory. Without
-                    # this the `except` above never fires there, `failures` stays empty,
-                    # and a broken fetch is indistinguishable from a kind that legitimately
-                    # matched nothing: the run hands Ansible zero hosts and reports success.
-                    # Level-neutral for the same reason as the peer path: the swallowed
-                    # failure was logged through `display.error` for an unreachable or
-                    # unresponsive server and `display.warning` otherwise.
-                    fetched.failures[node_kind] = (
-                        "fetch failed; a line was logged for it above -- re-run with -vvv for the reason"
-                    )
+                    fetched.record_failure(node_kind, exc)
                     continue
 
                 if not nodes_from_kind:

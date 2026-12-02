@@ -3,18 +3,22 @@
 
 """Make the collection loadable by Ansible's inventory plugin loader.
 
-The inventory unit tests drive the real ``opsmill.infrahub.inventory`` plugin
-through ``inventory_loader`` so the options contributed by the ``constructed``
-doc fragment (compose / keyed_groups / groups / strict / leading_separator) are
-registered. That loader resolves collections from ``ANSIBLE_COLLECTIONS_PATH``.
+The inventory unit tests and the inventory rows of ``test_failure_matrix.py``
+drive the real ``opsmill.infrahub.inventory`` plugin through ``inventory_loader``
+so the options contributed by the ``constructed`` doc fragment (compose /
+keyed_groups / groups / strict / leading_separator) are registered. That loader
+resolves collections from ``ANSIBLE_COLLECTIONS_PATH``.
 
 Point it at the collection shim that the top-level ``tests/unit/conftest.py``
 builds (a temp dir containing ``ansible_collections/opsmill/infrahub`` symlinked
 to the repo). Using the shim — rather than walking parents for an
 ``ansible_collections`` directory — works regardless of where the repo is checked
-out (in CI it is not nested under such a path). This is scoped to the inventory
-tests (not the top-level conftest) so initialising the collection-aware plugin
-loader does not affect the other unit tests' import paths.
+out (in CI it is not nested under such a path).
+
+The loader must be initialised before a test module imports the collection, or
+the loader cannot find the plugin; ``test_failure_matrix.py`` imports it at the
+top, so this conftest sits above it. It is scoped to the plugin tests (not the
+top-level conftest) so the other unit tests' import paths stay as they are.
 """
 
 from __future__ import absolute_import, annotations, division, print_function
