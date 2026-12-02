@@ -181,7 +181,9 @@ class LookupModule(LookupBase):
         except Exception as exc:
             # The query processor raises a bare `Exception` whose text already names the cause. Any other error,
             # for example from the client wrapper, is named with its type.
-            error = AnsibleError(str(exc) if type(exc) is Exception else describe_error(exc))
+            # An exact class check, not isinstance: every error is an Exception, but only the processor's bare one is
+            # reused.
+            error = AnsibleError(str(exc) if exc.__class__ is Exception else describe_error(exc))
             # The message already names the cause; without this, Ansible appends the cause's text a second time.
             error._include_cause_message = False
             raise error from exc

@@ -25,7 +25,8 @@ def _task_error(exp: Exception) -> AnsibleError:
     The query processor raises a bare `Exception` whose text already names the cause. Any other error, for example
     from the client wrapper, is named with its type.
     """
-    error = AnsibleError(str(exp) if type(exp) is Exception else describe_error(exp))
+    # An exact class check, not isinstance: every error is an Exception, but only the processor's bare one is reused.
+    error = AnsibleError(str(exp) if exp.__class__ is Exception else describe_error(exp))
     # The message already names the cause; without this, Ansible appends the cause's text a second time.
     error._include_cause_message = False
     return error
