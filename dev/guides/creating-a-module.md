@@ -107,10 +107,10 @@ def main():
     """Main entry point for module execution.
 
     Note: For action-plugin-based modules, the action plugin handles execution.
-    The module stub validates args and the action plugin calls exit_json/fail_json.
+    The action plugin runs on the controller and must validate the arguments it uses.
     """
-    # The AnsibleModule constructor validates args and handles --check/--diff.
     # The action plugin (plugins/action/<name>.py) performs the actual work.
+    # Keep this argument spec and check-mode setting aligned with that plugin.
     AnsibleModule(
         argument_spec=dict(
             api_endpoint=dict(required=False, type="str", default=None),
@@ -141,16 +141,17 @@ from __future__ import absolute_import, annotations, division, print_function
 
 __metaclass__ = type
 
-import os
 from typing import Any
 
 from ansible.errors import AnsibleError
 from ansible.plugins.action import ActionBase
 from ansible.utils.display import Display
+from ansible_collections.opsmill.infrahub.plugins.module_utils.connection import connect_infrahub
 from ansible_collections.opsmill.infrahub.plugins.module_utils.infrahub_utils import (
     HAS_INFRAHUBCLIENT,
     InfrahubclientWrapper,
 )
+from ansible_collections.opsmill.infrahub.plugins.plugin_utils.errors import ansible_error
 
 
 class ActionModule(ActionBase):
@@ -174,38 +175,14 @@ class ActionModule(ActionBase):
 
         args = self._task.args
 
-        # Credentials
-        api_endpoint = args.get("api_endpoint") or os.getenv("INFRAHUB_ADDRESS")
-        token = args.get("token") or os.getenv("INFRAHUB_API_TOKEN")
-        if api_endpoint is None:
-            raise AnsibleError("Missing Infrahub API Endpoint")
-        if token is None:
-            raise AnsibleError("Missing Infrahub TOKEN")
-        api_endpoint = api_endpoint.strip("/")
-
-        validate_certs = args.get("validate_certs", True)
-        timeout = args.get("timeout", 10)
-        branch = args.get("branch", "main")
-
-        # Module-specific args
-        # my_param = args.get("my_param")
-
         try:
             Display().v("Initializing Infrahub Client")
-            client = InfrahubclientWrapper(
-                api_endpoint=api_endpoint,
-                token=token,
-                branch=branch,
-                timeout=timeout,
-                validate_certs=validate_certs,
-                display=Display(),
-            )
-
-            # Implement your logic here
+            connection = connect_infrahub(args, factory=InfrahubclientWrapper, display=Display())
+            client = connection.wrapper
+            # Read module-specific arguments and populate result with the client's response.
             # result = client.some_method(...)
-
-        except Exception as exp:
-            raise AnsibleError(str(exp)) from exp
+        except Exception as exc:
+            raise ansible_error(exc) from exc
 
         return result
 ```

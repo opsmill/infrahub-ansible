@@ -25,11 +25,14 @@ from __future__ import absolute_import, annotations, division, print_function
 
 __metaclass__ = type
 
+import hashlib
 import os
 import tempfile
 from pathlib import Path
 
-_shim = str(Path(tempfile.gettempdir()) / "opsmill-infrahub-collection-shim")
+_repo_root = Path(__file__).resolve().parents[3]
+_repo_id = hashlib.sha256(str(_repo_root).encode()).hexdigest()[:12]
+_shim = str(Path(tempfile.gettempdir()) / f"opsmill-infrahub-collection-shim-{_repo_id}")
 _existing = os.environ.get("ANSIBLE_COLLECTIONS_PATH", "")
 if _shim not in _existing.split(os.pathsep):
     os.environ["ANSIBLE_COLLECTIONS_PATH"] = os.pathsep.join(p for p in (_shim, _existing) if p)

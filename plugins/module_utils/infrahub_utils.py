@@ -12,6 +12,10 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 from ansible.module_utils.basic import env_fallback
+from ansible_collections.opsmill.infrahub.plugins.module_utils.connection import (
+    ConnectionOptionsError,
+    connect_infrahub,
+)
 from ansible_collections.opsmill.infrahub.plugins.module_utils.exception import QueryExecutionError, describe_error
 from ansible_collections.opsmill.infrahub.plugins.module_utils.metrics import RequestCounter, request_count
 from ansible_collections.opsmill.infrahub.plugins.module_utils.peers import PeerWarmer, RefillLedger
@@ -1738,34 +1742,12 @@ if HAS_INFRAHUBCLIENT:
             self.state = self.module.params["state"]
             self.check_mode = self.module.check_mode
 
-            api_endpoint = self.module.params.get("api_endpoint")
-            token = self.module.params.get("token")
-            if api_endpoint is None:
-                self.module.fail_json(msg="Missing Infrahub API Endpoint")
-            if token is None:
-                self.module.fail_json(msg="Missing Infrahub TOKEN")
-
-            api_endpoint = api_endpoint.strip("/")
-
-            validate_certs = self.module.params.get("validate_certs")
-
-            if not isinstance(validate_certs, bool):
-                self.module.fail_json(msg="validate_certs must be a boolean")
-
-            timeout = self.module.params.get("timeout")
-            branch = self.module.params.get("branch")
-
             try:
-                if client is None:
-                    self.wrapper = InfrahubclientWrapper(
-                        api_endpoint=api_endpoint,
-                        token=token,
-                        branch=branch,
-                        timeout=timeout,
-                        validate_certs=validate_certs,
-                    )
-                else:
-                    self.wrapper = client
+                self.wrapper = connect_infrahub(
+                    self.module.params, factory=InfrahubclientWrapper, existing=client
+                ).wrapper
+            except ConnectionOptionsError as exc:
+                self.module.fail_json(msg=str(exc))
             except Exception as exc:
                 self._handle_errors(msg=str(exc))
 

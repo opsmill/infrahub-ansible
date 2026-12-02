@@ -79,6 +79,7 @@ Check at runtime before using:
 
 | File | What it contains |
 |------|-----------------|
+| `module_utils/connection.py` | Shared connection option resolution and wrapper construction |
 | `module_utils/infrahub_utils.py` | `InfrahubclientWrapper`, `InfrahubModule`, `InfrahubNodesProcessor`, `InfrahubQueryProcessor`, `INFRAHUB_ARG_SPEC` |
 | `module_utils/node.py` | `NodeModule` — node create/update/delete |
 | `module_utils/branch.py` | `BranchModule` — branch create/delete |

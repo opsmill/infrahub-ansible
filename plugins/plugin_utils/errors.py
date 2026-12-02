@@ -10,8 +10,10 @@ from ansible.errors import AnsibleError
 from ansible_collections.opsmill.infrahub.plugins.module_utils.exception import describe_error
 
 
-def ansible_error(exc: BaseException, message: str | None = None) -> AnsibleError:
+def ansible_error(
+    exc: BaseException, message: str | None = None, *, error_type: type[AnsibleError] = AnsibleError
+) -> AnsibleError:
     """Return an Ansible error whose complete message does not repeat the chained cause."""
-    error = AnsibleError(message if message is not None else describe_error(exc))
+    error = error_type(message if message is not None else describe_error(exc))
     error._include_cause_message = False
     return error

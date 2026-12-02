@@ -26,7 +26,7 @@ from unittest.mock import MagicMock, patch
 
 import httpx
 import pytest
-from ansible.errors import AnsibleError
+from ansible.errors import AnsibleError, AnsibleLookupError
 from ansible.inventory.data import InventoryData
 from ansible.parsing.dataloader import DataLoader
 from ansible.plugins.loader import inventory_loader
@@ -338,6 +338,22 @@ def test_lookup_wrapper_error_is_named(captured_display):
 
     assert str(excinfo.value) == "ValueError: bad wrapper argument"
     assert_reported_once(str(excinfo.value), captured_display.output, "ValueError: bad wrapper argument")
+
+
+def test_invalid_connection_option_is_named_once_in_action():
+    with pytest.raises(AnsibleError) as error:
+        _run_action(artifact_fetch_action, {"validate_certs": "maybe", "artifact_id": "unused"})
+
+    assert str(error.value) == "ConnectionOptionsError: validate_certs must be a boolean"
+
+
+def test_invalid_connection_option_is_named_once_in_lookup():
+    with pytest.raises(AnsibleLookupError) as error:
+        LookupModule().run(
+            terms=[], query="query { nope }", api_endpoint=ADDRESS, token=FAKE_TOKEN, validate_certs="maybe"
+        )
+
+    assert str(error.value) == "ConnectionOptionsError: validate_certs must be a boolean"
 
 
 def test_query_graphql_failure_names_the_cause(failure, captured_display):
