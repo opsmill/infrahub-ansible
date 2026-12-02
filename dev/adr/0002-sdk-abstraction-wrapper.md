@@ -33,8 +33,9 @@ defined in `plugins/module_utils/infrahub_utils.py`.
 - Superseded by [ADR-0006](0006-wrapper-lets-sdk-errors-through.md) on
   2026-12-02: ~~SDK exceptions are mapped to Ansible errors in one place via
   `handle_infrahub_exceptions_decorator` (`plugins/module_utils/exception.py`),
-  not at each call site.~~ The wrapper now lets SDK errors through unchanged,
-  and each plugin classifies them with `is_absence` and `describe_error`.
+  not at each call site.~~ The wrapper now lets SDK errors through unchanged.
+  Where applicable, action plugins use `is_node_absence` for missing nodes and
+  `describe_error` for other failures; ADR-0006 details the other call sites.
 
 ## Consequences
 
