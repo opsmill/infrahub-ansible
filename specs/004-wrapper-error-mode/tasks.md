@@ -126,11 +126,11 @@ already absent again.
 - [X] T031 [P] Replace the descriptions of `handle_infrahub_exceptions_decorator` and of the "wrapper swallows exceptions" behaviour in `dev/knowledge/infrahub-sdk-usage.md` (lines 227-240 and the section at line 295), `dev/knowledge/architecture.md` (line 79), `dev/knowledge/plugin-patterns.md` (line 270) and `plugins/AGENTS.md` (line 85) with the new contract: the wrapper raises SDK errors; plugins use `is_absence` and `describe_error`
 - [X] T032 [P] Create `changelog/+wrapper-error-mode.changed.md` with `uv run towncrier create`: the minimum `infrahub-sdk` is 1.24.0; failure messages from the inventory, lookup and action plugins now name the error type and its text; list the changed messages from [contracts/failure-messages.md](contracts/failure-messages.md); note that `artifact_fetch` no longer returns an error page as content
 - [X] T032a Record the branch lookup message change (FR-005 deviation) in spec.md FR-005, contracts/failure-messages.md and the news fragment
-- [ ] T033 Run `grep -rnE 'is None|if not (artifact_result|response|result_tuple|loaded)\b' plugins --include=*.py` and confirm none of the six `None` checks listed in quickstart step 3 remain (SC-006)
-- [ ] T034 Compare `uv run pytest --collect-only -q` for the three rewritten files with `specs/004-wrapper-error-mode/test-baseline.txt`; every removed test id has a named replacement in that file (critique E4)
-- [ ] T035 Run `invoke format`, `invoke lint` (review the diff that autoflake leaves), `uv run mypy .`, `invoke tests-unit`, `invoke tests-sanity` (run `rm -rf .pytest_collections` first if an integration run happened) and `invoke generate-doc`; all pass, and sanity reports no `bad-except-order` (SC-007)
-- [ ] T036 Run `uv run --no-default-groups --group integration pytest tests/integration -m integration` (Docker required); the inventory and processor suites pass with their existing assertions and round-trip budgets (SC-005)
-- [ ] T037 Run quickstart step 6 by hand (`artifact_fetch` against an unreachable address) and confirm the message starts with `ServerNotReachableError:` and contains neither "Unable to find" nor "-vvv"
+- [X] T033 Run `grep -rnE 'is None|if not (artifact_result|response|result_tuple|loaded)\b' plugins --include=*.py` and confirm none of the six `None` checks listed in quickstart step 3 remain (SC-006)
+- [X] T034 Compare `uv run pytest --collect-only -q` for the three rewritten files with `specs/004-wrapper-error-mode/test-baseline.txt`; every removed test id has a named replacement in that file (critique E4)
+- [X] T035 Run `invoke format`, `invoke lint` (review the diff that autoflake leaves), `uv run mypy .`, `invoke tests-unit`, `invoke tests-sanity` (run `rm -rf .pytest_collections` first if an integration run happened) and `invoke generate-doc`; all pass, and sanity reports no `bad-except-order` (SC-007)
+- [X] T036 Run `uv run --no-default-groups --group integration pytest tests/integration -m integration` (Docker required); the inventory and processor suites pass with their existing assertions and round-trip budgets (SC-005)
+- [X] T037 Run quickstart step 6 by hand (`artifact_fetch` against an unreachable address) and confirm the message starts with `ServerNotReachableError:` and contains neither "Unable to find" nor "-vvv"
 
 ---
 
