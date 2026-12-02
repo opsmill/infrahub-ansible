@@ -1,0 +1,21 @@
+plugins/lookup/lookup.py
+  s_cd182b381bfa08::t_98c5725adbb49f 184-186
+plugins/action/query_graphql.py
+  s_cd182b381bfa08::t_a4c1d3236a42c4 28-29
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "12e4fa6a8b0d24cb37f356bec966efdd2fe91c2a",
+  "prompts": {},
+  "sessions": {
+    "s_cd182b381bfa08": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "750974b5-496b-4713-9e2e-0776d1e08e2b",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Benoit Kohler <Kohler.benoit@bearchitek.com>"
+    }
+  }
+}
