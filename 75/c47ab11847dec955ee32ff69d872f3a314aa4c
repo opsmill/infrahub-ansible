@@ -1,0 +1,40 @@
+pyproject.toml
+  s_cd182b381bfa08::t_acd2f7270622cb 13
+  s_cd182b381bfa08::t_0e79f804778ace 26
+specs/004-wrapper-error-mode/plan.md
+  s_cd182b381bfa08::t_1855ddf2bdf776 21-26
+specs/004-wrapper-error-mode/tasks.md
+  s_cd182b381bfa08::t_11cfeeef5f467e 29-30
+specs/004-wrapper-error-mode/research.md
+  s_cd182b381bfa08::t_65f49d254c7dce 54-59
+requirements.txt
+  s_cd182b381bfa08::t_55101ac2ef2c24 1
+specs/004-wrapper-error-mode/test-baseline.txt
+  s_cd182b381bfa08::t_1cd54a9294e71a 86-98
+uv.lock
+  s_fd5b6a18605de7::t_212b5418151c6d 382,735,737,739,861,874,900,911,935,938,942,946-948,952,954,1864
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "75c47ab11847dec955ee32ff69d872f3a314aa4c",
+  "prompts": {},
+  "sessions": {
+    "s_cd182b381bfa08": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "750974b5-496b-4713-9e2e-0776d1e08e2b",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Benoit Kohler <Kohler.benoit@bearchitek.com>"
+    },
+    "s_fd5b6a18605de7": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "agent-a937c335f466b7b21",
+        "model": "unknown"
+      },
+      "human_author": "Benoit Kohler <Kohler.benoit@bearchitek.com>"
+    }
+  }
+}
