@@ -1,0 +1,30 @@
+specs/004-wrapper-error-mode/plan.md
+  s_cd182b381bfa08::t_7ba6974371e7fc 170-183
+  s_cd182b381bfa08::t_9c43dfab450aa0 119-120
+specs/004-wrapper-error-mode/spec.md
+  s_cd182b381bfa08::t_85a27e70df9695 153-155
+  s_cd182b381bfa08::t_61167505d9712f 78-79,83-87
+  s_cd182b381bfa08::t_100ca39ca96891 88,90
+  s_cd182b381bfa08::t_ecbdc1a617f951 133-135
+  s_cd182b381bfa08::t_17eadc8b0e950e 208-212
+specs/004-wrapper-error-mode/critiques/critique-20261202.md
+  s_cd182b381bfa08::t_f94fbbd782107a 1-115
+specs/004-wrapper-error-mode/research.md
+  s_cd182b381bfa08::t_5daac7b9d26bc2 91-94
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "221af627c18658716ffd8d445e34a573fdbb6c34",
+  "prompts": {},
+  "sessions": {
+    "s_cd182b381bfa08": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "750974b5-496b-4713-9e2e-0776d1e08e2b",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Benoit Kohler <Kohler.benoit@bearchitek.com>"
+    }
+  }
+}
