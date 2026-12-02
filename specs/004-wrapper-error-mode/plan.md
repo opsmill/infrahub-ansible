@@ -116,7 +116,8 @@ changelog/+wrapper-error-mode.changed.md            # news fragment
 ### D1. Wrapper
 
 - Delete the decoration loop in `__init__` (`infrahub_utils.py:167-171`). Keep the `display` parameter, unused, so
-  the eight construction sites do not change in this feature (candidate 2 replaces them).
+  the eight construction sites do not change in this feature (candidate 2 replaces them). Its docstring says it is
+  kept for compatibility and ignored.
 - Delete `unwrap_wrapped_error` (`:80-92`).
 - `fetch_single_artifact`: `raise_when_missing=True`; content from `self.client.object_store.get(identifier=...)`;
   `json.loads` for `application/json` (research R7).
@@ -166,7 +167,20 @@ changelog/+wrapper-error-mode.changed.md            # news fragment
 - ADR-0002: mark the error-mapping bullet superseded by ADR-0006.
 - Constitution Principle IV: replace the "Exception handling" line; bump to 1.2.0 with a Sync Impact Report entry.
 - Replace the decorator descriptions in `dev/knowledge/*.md` and `plugins/AGENTS.md`.
-- News fragment `changelog/+wrapper-error-mode.changed.md`; PR label `changes/minor`.
+- News fragment `changelog/+wrapper-error-mode.changed.md`; PR label `changes/minor`. The fragment names the new
+  minimum SDK version and lists the messages that change, with a link to the contract table (critique P1).
+
+### D8. Testing
+
+- New: `tests/unit/plugins/module_utils/test_exception.py` and `tests/unit/plugins/test_failure_matrix.py`
+  (pytest-httpx). The failure matrix asserts, for every case, the message from
+  [contracts/failure-messages.md](contracts/failure-messages.md), that the cause appears once in the captured Display
+  output, and that the token value appears nowhere in the message or the output (critique E3).
+- Rewritten: `test_query_processor_errors.py`, `test_peers.py`, `test_fetch_and_process_resolution.py`. Record
+  `uv run pytest --collect-only -q` for these three files before and after; the pull request names every removed
+  test and the test that replaces it (critique E4).
+- `invoke tests-sanity` must pass with SDK 1.24.0 installed (SC-007).
+- The integration suite runs once before merge (SC-005); it does not run on pull requests.
 
 ## Complexity Tracking
 

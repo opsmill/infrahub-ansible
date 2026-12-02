@@ -75,17 +75,19 @@ reason. They want the warning itself to say why.
 **Why this priority**: The inventory already admits that something failed and keeps going, so the operator is not
 misled; they only lose a run. It is second for that reason.
 
-**Independent Test**: Build an inventory that requests two kinds where the fetch of one kind fails with an
-authentication error. Compare the hosts with a run where nothing fails, and read the warning.
+**Independent Test**: Build an inventory that requests two kinds where the query for one kind is refused with a
+permission error. Compare the hosts with a run where nothing fails, and read the warning.
 
 **Acceptance Scenarios**:
 
-1. **Given** an inventory that requests two kinds, and the fetch of one kind fails with an authentication error,
-   **When** the inventory is built, **Then** the hosts of the other kind are returned as today, and the warning for
-   the failed kind contains the error type and its text.
-2. **Given** an inventory that requests a kind that does not exist in the schema, **When** the inventory is built,
+1. **Given** an inventory that requests two kinds, and the query for one kind is refused with a permission error
+   (403), **When** the inventory is built, **Then** the hosts of the other kind are returned as today, and the warning
+   for the failed kind contains the error type and its text.
+2. **Given** an inventory whose every kind fails, for example because the token is rejected, **When** the inventory
+   is built, **Then** the run fails, and its message lists each kind with the error type and its text.
+3. **Given** an inventory that requests a kind that does not exist in the schema, **When** the inventory is built,
    **Then** the warning says that no schema was found for that kind, and does not suggest that the lookup failed.
-3. **Given** an inventory where nothing fails, **When** the inventory is built, **Then** its output is identical to
+4. **Given** an inventory where nothing fails, **When** the inventory is built, **Then** its output is identical to
    the output before this change.
 
 ---
@@ -128,6 +130,9 @@ after the change.
   Before the change, the error page was returned as the artifact content.
 - **Nested wrapper calls**: a wrapper method that calls another wrapper method no longer passes through the error
   mapping twice, so a timeout inside an artifact fetch can no longer turn into "Unable to find".
+- **A failure the `node` module does not catch**: the schema lookup and node lookups at the start of a `node` task
+  are not inside an error handler. Ansible reports such a failure as a module failure. Before the change its type was
+  `Exception`; after the change it is the SDK's class (for example `ServerNotReachableError`), with the same text.
 - **A failure that is not an Infrahub error** (for example an invalid `validate_certs` value, or a network error
   raised below the SDK): it is reported with its type and text like any other failure.
 
@@ -145,7 +150,9 @@ after the change.
   failure.
 - **FR-004**: The inventory MUST keep returning the hosts of the kinds that were fetched, and MUST name the error type
   and its text in the warning for each kind that failed.
-- **FR-005**: The messages that the `node`, `branch` and `schema` modules report on failure MUST be unchanged.
+- **FR-005**: The messages that the `node`, `branch` and `schema` modules pass to `fail_json` MUST be unchanged. A
+  failure that a module does not catch is reported by Ansible as a module failure; its error type changes from
+  `Exception` to the SDK's class, and its text is unchanged.
 - **FR-006**: A failure MUST appear once in the operator's output at default verbosity, in the message of the plugin
   that handles it. The wrapper MUST NOT log failures itself. Debugging detail, such as the parameters of the failed
   call, MUST stay available at `-vvv`.
@@ -198,6 +205,11 @@ after the change.
 - In SDK 1.24.0, a lookup miss arrives as one of the three absence classes on every SDK call the collection uses,
   whether the server reported it or the SDK decided it. This comes from the 1.24.0 release notes, and SC-003 checks
   it for each entry point.
+- The Infrahub server versions the collection supports do not change. They are the versions the integration suite
+  runs against (the `infrahub-testcontainers` version pinned in `uv.lock`). SDK 1.24.0 is not known to drop support
+  for an older server; the integration run before merge checks the pinned version.
+- Failure messages that change are listed in the release's news fragment, so users who match on message text in a
+  playbook can find them.
 - The arguments of every plugin stay as they are. The standard argument specification does not change.
 - No CI workflow changes. The scheduled sanity runs already install the latest SDK.
 

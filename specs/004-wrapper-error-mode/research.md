@@ -88,6 +88,10 @@ would need one.
 | `object_file_fetch` | A missing node and a failed call both return `None`; message "Failed to fetch {kind} node (id=…). Check Infrahub server logs or run with -vvv for details." (`object_file_fetch.py:90-95`) | Absence gives "{kind} node (id=…) not found"; any other error is named. See R5. |
 | `node`, `branch` modules | No Display: `Exception(exc)`, whose text equals the SDK error's text | The SDK error arrives unchanged, so `str(exc)` and every message built from it is unchanged (FR-005). `_get_branch` catches `BranchNotFoundError` by class, which also repairs R2's consequence. |
 | `schema` module | Calls `self.wrapper.client.schema.*` directly, so the decorator never applied | Unchanged. |
+| `node` module, uncaught calls | `node.py:39` (`fetch_single_schema`), `:76` (`fetch_file_content`), `:85` and `:121` (`fetch_single_node`) are outside any `try`; without a Display the decorator raised `Exception(exc)`, which Ansible reports as a module failure of type `Exception` | The SDK error is reported as a module failure with its own type and the same text (spec FR-005, edge case). No code change. |
+| `object_file_fetch`, schema check | `object_file_fetch.py:99` `fetch_single_schema(raise_when_missing=False)` inside the action's `try`; a swallowed failure returned `None`, reported as "not a CoreFileObject kind" | A failure raises and is described by the action's `except`; `None` now means only "no schema". |
+
+(The last two rows were added by the critique, finding E1.)
 
 **Rationale**: In every case the plugin already has an `except` that fires once the wrapper raises; most of the
 change is deleting the `None` branches beside them.
