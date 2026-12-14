@@ -1,0 +1,155 @@
+.agents/skills/speckit-checkpoint-commit/SKILL.md
+  s_1f6dfe11dae3e2::t_595aed3b195ff5 1-61
+.agents/skills/speckit-critique-run/SKILL.md
+  s_1f6dfe11dae3e2::t_beb0f4b5deebdf 6-8,70,181
+.agents/skills/speckit-opsmill-auto/SKILL.md
+  s_1f6dfe11dae3e2::t_20c08f703ab37e 3,8,19,23,25,27,29,31-37,39,41-45,47,49-50,52-54,56,58,60,62-68,70,72,74-102,104,106,108-111,113,116-120,122
+.agents/skills/speckit-opsmill-extract/SKILL.md
+  s_1f6dfe11dae3e2::t_d12d62fb915e62 8,111,115-116,228,232-243,251
+.agents/skills/speckit-opsmill-implement-chunk/SKILL.md
+  s_1f6dfe11dae3e2::t_ebbea04cad04b2 2-10,19,21,23,25,27,29,31-33,35-37,39,41-48,50,52,55,57-59,61-62,64-65,68-71,73,75,77
+.agents/skills/speckit-opsmill-implement-report/SKILL.md
+  s_1f6dfe11dae3e2::t_dcad40c2d9882f 2-10,21,23,25,27-29,31,33,35,37-40,45-50,52,54-56,58,60,62,64,66,68-70,72,74
+.agents/skills/speckit-opsmill-implement-review/SKILL.md
+  s_1f6dfe11dae3e2::t_a95469bfb4edd0 2-10,21,23,25,27,29,31-36,38,40,42,44,46,48-51,53,55,57-60,62,64,66,68-70,72,74,76-77,79-81,83-84,86,88-89,92,94,96
+.agents/skills/speckit-opsmill-implement/SKILL.md
+  s_1f6dfe11dae3e2::t_8858a4b36ab4c1 3,8,19,23,25,27,29,31-33,35,37,39,41,43-45,47,49,51,53,55,57-59,61,63,65,67,69-73,75,77,79,81-83,85,87,89-92,94,98,100-101,103,105
+.agents/skills/speckit-opsmill-prep-align/SKILL.md
+  s_1f6dfe11dae3e2::t_754bc0dd499c1d 2-10,21,23,25,27,29,31,33,35-37,39,41-43,45,47,49-53,55,57,59,61-63,65,67,69,71
+.agents/skills/speckit-opsmill-prep-critique/SKILL.md
+  s_1f6dfe11dae3e2::t_9ab9c94d66b086 2-10,21,23,25,27,29,31,33-39,41-45,47,49,51,53,55,57,59-62,64,66,68
+.agents/skills/speckit-opsmill-prep-realign/SKILL.md
+  s_1f6dfe11dae3e2::t_0eb421d2895fb7 2-10,21,23,25,27,29,31-35,37
+.agents/skills/speckit-opsmill-prep/SKILL.md
+  s_1f6dfe11dae3e2::t_6a3d2c8ecd06e0 3,8,23,25,27,29,31-33,35,37,39,41-42,44-46,48,50,52,54,56,58-60,62,64,66,68,70-79,81,83,85,87,89-91,93,95,97-99,101,103,106-109,113,115-118,122
+.agents/skills/speckit-opsmill-qa/SKILL.md
+  s_1f6dfe11dae3e2::t_9dea21abc6ef1c 2-10,21-24,28-68,72-109,111,113-116,118-141,145-147,150-151,154-217,219-269,271,273,275-278,280-282,284,286,288,290-292,294-298,300,302-304,306-308,310,312-315,317,319-323,325-327,329,331-374
+.agents/skills/speckit-opsmill-retrospect/SKILL.md
+  s_1f6dfe11dae3e2::t_843328a8ca8023 8,32,82,167
+.agents/skills/speckit-opsmill-summary/SKILL.md
+  s_1f6dfe11dae3e2::t_1f140e973bce69 8,62
+.agents/skills/speckit-reconcile-run/SKILL.md
+  s_1f6dfe11dae3e2::t_de75ecf3fd5fc9 2-11,14-15,17,19-21,23,25,27-29,31,33-38,40-78,81-93,95,97-99,101,103,105,107,109,111-115,117-126,128,130,133-138,141-197,200-224,227,229-239
+.claude/settings.json
+  s_1f6dfe11dae3e2::t_f94aa43074725d 8,13-16
+.codex/hooks.json
+  s_1f6dfe11dae3e2::t_1c8cca17a0e9bd 1-15
+.gitignore
+  s_1f6dfe11dae3e2::t_229a7840b78b4d 40-44
+.specify/bundle-catalogs.yml
+  s_1f6dfe11dae3e2::t_e1ab5be12a73b5 1-8
+.specify/bundle-records.json
+  s_1f6dfe11dae3e2::t_b9e7a8eb613769 1-142
+.specify/extension-catalogs.yml
+  s_1f6dfe11dae3e2::t_46c9871635b464 1-18
+.specify/extensions.yml
+  s_1f6dfe11dae3e2::t_f688a045f99763 3,6,146-155,189-200
+.specify/extensions/.registry
+  s_1f6dfe11dae3e2::t_6460eeb485be84 52-57,65,68-73,78-95,99-102,112-129
+.specify/extensions/checkpoint/LICENSE
+  s_1f6dfe11dae3e2::t_b1ff906cc47367 1-21
+.specify/extensions/checkpoint/README.md
+  s_1f6dfe11dae3e2::t_2311010c5c8ac3 1-68
+.specify/extensions/checkpoint/commands/commit.md
+  s_1f6dfe11dae3e2::t_15de85b5be083f 1-55
+.specify/extensions/checkpoint/extension.yml
+  s_1f6dfe11dae3e2::t_6f53d9b801fd7d 1-23
+.specify/extensions/opsmill/commands/auto.md
+  s_1f6dfe11dae3e2::t_9b59915b997378 2,11,15,17,19,21,23-29,31,33-37,39,41-42,44-46,48,50,52,54-60,62,64,66-94,96,98,100-103,105,108-112,114
+.specify/extensions/opsmill/commands/extract.md
+  s_1f6dfe11dae3e2::t_65f9010ea155ab 103,107-108,220,224-235,243
+.specify/extensions/opsmill/commands/implement-chunk.md
+  s_1f6dfe11dae3e2::t_fd167a5e3f33ac 2,13,15,17,19,21,23-25,27-29,31,33-40,42,44,46-47,49-51,53-54,56-58,60-63,65,67,69
+.specify/extensions/opsmill/commands/implement-report.md
+  s_1f6dfe11dae3e2::t_22e4af0526d03a 2,13,15,17,19-21,23,25,27,29-32,37-42,44,46-48,50,52,54,56,58,60-62,64,66
+.specify/extensions/opsmill/commands/implement-review.md
+  s_1f6dfe11dae3e2::t_c03435c7fe38d1 2,13,15,17,19,21,23-28,30,32,34,36,38,40-43,45-81,84-88
+.specify/extensions/opsmill/commands/implement.md
+  s_1f6dfe11dae3e2::t_74bf21458f5e39 2,11,15,17,19,21,23-25,27,29,31,33,35-37,39,41,43,45,47,49-51,53,55,57,59,61-65,67,69,71,73-75,77,79,81-84,86,90,92-93,95,97
+.specify/extensions/opsmill/commands/prep-align.md
+  s_1f6dfe11dae3e2::t_1bd0da5fc795da 2,13,15,17,19,21,23,25,27-29,31,33-35,37,39,41-45,47,49,51,53-55,57,59,61,63
+.specify/extensions/opsmill/commands/prep-critique.md
+  s_1f6dfe11dae3e2::t_7d405cb006dee9 2,13,15,17,19,21,23,25-31,33-37,39,41,43,45,47,49,51-54,56,58,60
+.specify/extensions/opsmill/commands/prep-realign.md
+  s_1f6dfe11dae3e2::t_2e52c2e7979eee 1-29
+.specify/extensions/opsmill/commands/prep.md
+  s_1f6dfe11dae3e2::t_64a61cef050728 2,15,17,19,21,23-25,27,29,31,33-34,36-38,40,42,44,46,48,50-52,54,56,58,60,62-71,73,75,77,79,81-83,85,87,89-91,93,95,98-101,105,107-110,114
+.specify/extensions/opsmill/commands/qa.md
+  s_1f6dfe11dae3e2::t_5022c6a5677e10 2,4-5,16-19,23-63,67-104,106,108-111,113-136,140-142,145-146,149-212,214-264,266,268,270-273,275-277,279,281,283,285-287,289-293,295,297-299,301-303,305,307-310,312,314-318,320-322,324,326-369
+.specify/extensions/opsmill/commands/retrospect.md
+  s_1f6dfe11dae3e2::t_82007940f7f3b3 24,74,159
+.specify/extensions/opsmill/commands/summary.md
+  s_1f6dfe11dae3e2::t_1242faf4f3232d 4-5
+.specify/extensions/opsmill/extension.yml
+  s_1f6dfe11dae3e2::t_4da8d76e32e3c4 6-7,14,29-31,34,37-55,58,72
+.specify/extensions/opsmill/scripts/bash/python-env.sh
+  s_1f6dfe11dae3e2::t_f8af3225a5b245 1-34
+.specify/extensions/opsmill/scripts/bash/python-run.sh
+  s_1f6dfe11dae3e2::t_f58d66a3caa0ac 1-43
+.specify/extensions/opsmill/scripts/bash/route-codex.sh
+  s_1f6dfe11dae3e2::t_2a8d5b284b1ee4 1-3
+.specify/extensions/opsmill/scripts/python/route_codex.py
+  s_1f6dfe11dae3e2::t_9f46981ac3b654 1-71
+.specify/extensions/opsmill/scripts/python/workflow_result.py
+  s_1f6dfe11dae3e2::t_87dfef813c7c3f 1-261
+.specify/extensions/reconcile/CHANGELOG.md
+  s_1f6dfe11dae3e2::t_badf299be48a31 1-365
+.specify/extensions/reconcile/LICENSE
+  s_1f6dfe11dae3e2::t_fbb7de117b4030 1-21
+.specify/extensions/reconcile/README.md
+  s_1f6dfe11dae3e2::t_2dc26d503f4feb 1-103
+.specify/extensions/reconcile/commands/reconcile.md
+  s_1f6dfe11dae3e2::t_ab124453230144 1-620
+.specify/extensions/reconcile/extension.yml
+  s_1f6dfe11dae3e2::t_196097470f17b5 1-53
+.specify/preset-catalogs.yml
+  s_1f6dfe11dae3e2::t_c47f68bd768abc 1-18
+.specify/presets/.registry
+  s_1f6dfe11dae3e2::t_f8f69557e043fe 1-39
+.specify/presets/critique-opsmill/LICENSE
+  s_1f6dfe11dae3e2::t_5b7534450bb1c3 1-21
+.specify/presets/critique-opsmill/README.md
+  s_1f6dfe11dae3e2::t_80ef6de3512a48 1,3,7,11
+.specify/presets/critique-opsmill/commands/speckit.critique.run.md
+  s_1f6dfe11dae3e2::t_08bb2add1f3078 2,4-5,60,64,69,175,238
+.specify/presets/critique-opsmill/preset.yml
+  s_1f6dfe11dae3e2::t_8d0ad1d45cb1df 1-27
+.specify/presets/reconcile-opsmill/LICENSE
+  s_1f6dfe11dae3e2::t_e2cd6cf0e7cb69 1-21
+.specify/presets/reconcile-opsmill/README.md
+  s_1f6dfe11dae3e2::t_7178a5f3928443 1-48
+.specify/presets/reconcile-opsmill/commands/speckit.reconcile.run.md
+  s_1f6dfe11dae3e2::t_f7b50170df3378 2-3,5-6,8-9,17-155,157-221,223-233
+.specify/presets/reconcile-opsmill/preset.yml
+  s_1f6dfe11dae3e2::t_4ad8f7ef2469cc 1-28
+.specify/workflow-catalogs.yml
+  s_1f6dfe11dae3e2::t_03b02e7723a6de 1-18
+.specify/workflows/opsmill-auto/workflow.yml
+  s_1f6dfe11dae3e2::t_377e727084324c 1-40
+.specify/workflows/opsmill-implement/workflow.yml
+  s_1f6dfe11dae3e2::t_107b5a955c3e6d 1-155
+.specify/workflows/opsmill-prep/workflow.yml
+  s_1f6dfe11dae3e2::t_0e488fcf6cce60 1-237
+.specify/workflows/workflow-registry.json
+  s_1f6dfe11dae3e2::t_93ebda6aafc6a6 11-40
+galaxy.yml
+  s_1f6dfe11dae3e2::t_71d4b6ad9dd2f4 75
+pyproject.toml
+  s_1f6dfe11dae3e2::t_6fe09659eab0b7 115-116
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "e00f636733fc85c699f3d68d3d8f2514edf99bce",
+  "prompts": {},
+  "sessions": {
+    "s_1f6dfe11dae3e2": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "01838f4f-e770-4418-b399-a6f4888cdbe4",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Pol Michel <polmichel29@gmail.com>"
+    }
+  }
+}
