@@ -112,6 +112,8 @@ exclude = [
         "build",
         "dist",
         "examples",
+        ".specify",               # vendored spec-kit files
+        ".agents/skills/speckit-*",  # skills that spec-kit generates
 ]
 
 [tool.ruff.lint]
