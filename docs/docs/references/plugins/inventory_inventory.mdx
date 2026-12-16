@@ -32,11 +32,13 @@ Get inventory hosts from Infrahub. When strict is false, a compose, groups or ke
 # Add -vvv to the command to also see the GraphQL query that gets sent in the debug output.
 # Add -vvvv to the command to also see the JSON response that comes back in the debug output.
 
+---
 # Minimum required parameters
 plugin: opsmill.infrahub.inventory
 api_endpoint: http://localhost:8000  # Can be omitted if the INFRAHUB_ADDRESS environment variable is set
 token: 1234567890123456478901234567  # Can be omitted if the INFRAHUB_API_TOKEN environment variable is set
 
+---
 # Complete Example
 # This will :
 # - Retrieve in the branch "branch1" attributes for the Node Kind "InfraDevice"
@@ -65,6 +67,7 @@ keyed_groups:
   - prefix: site
     key: site.name
 
+---
 # Using hostnames to set clean inventory hostnames
 plugin: opsmill.infrahub.inventory
 api_endpoint: http://localhost:8000
