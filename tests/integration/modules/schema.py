@@ -3,17 +3,18 @@
 
 """Minimal self-contained schema for the module integration tests.
 
-A single ``TestingThing`` kind (unique ``name`` + optional ``description``) is
-enough to exercise the node module's create / update / idempotent / delete and
-check-mode behaviour without pulling in relationships.
+A single ``TestingThing`` kind (unique ``name``, optional ``description`` and
+``tags``) is enough to exercise the node module's create / update / idempotent /
+delete and check-mode behaviour, on an attribute and on a many relationship.
 """
 
 from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
 
-from infrahub_sdk.schema.main import AttributeKind, NodeSchema, SchemaRoot
+from infrahub_sdk.schema.main import AttributeKind, NodeSchema, RelationshipCardinality, SchemaRoot
 from infrahub_sdk.schema.main import AttributeSchema as Attr
+from infrahub_sdk.schema.main import RelationshipSchema as Rel
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -34,6 +35,9 @@ def build_schema() -> SchemaRoot:
         attributes=[
             Attr(name="name", kind=AttributeKind.TEXT, unique=True),
             Attr(name="description", kind=AttributeKind.TEXT, optional=True),
+        ],
+        relationships=[
+            Rel(name="tags", peer="BuiltinTag", cardinality=RelationshipCardinality.MANY, optional=True),
         ],
     )
     return SchemaRoot(version="1.0", nodes=[thing])

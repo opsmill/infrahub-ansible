@@ -42,7 +42,9 @@ options:
     data:
         required: True
         description:
-            - Dictionary of node attributes
+            - Dictionary of node attributes and relationships
+            - For a relationship with cardinality many, the list replaces the current peers. An empty list removes
+              all peers, and null leaves them as they are.
         type: raw
     branch:
         required: False
@@ -119,6 +121,16 @@ msg:
   description: Message indicating failure or info about what has been achieved
   returned: always
   type: str
+affected_nodes:
+  description:
+    - Nodes that Infrahub created, updated or deleted, as reported by the server. Deleting a node also lists
+      the nodes that were deleted with it.
+    - Each entry has C(id), C(kind), C(action), C(display_label) and C(hfid).
+    - Not returned when the task creates or updates a node with I(file_path), or removes all peers of a
+      relationship with an empty list.
+  returned: when the module sent a change, with Infrahub 1.13 or later and an infrahub-sdk that has C(report_changes)
+  type: list
+  elements: dict
 binary:
   description:
     - Base64-encoded file content downloaded from the CoreFileObject node.

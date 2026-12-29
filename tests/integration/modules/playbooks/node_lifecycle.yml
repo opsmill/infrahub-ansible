@@ -58,6 +58,111 @@
           - r_update.changed
         fail_msg: "update should be changed: {{ r_update }}"
 
+    - name: Create the tags
+      opsmill.infrahub.node:
+        kind: "BuiltinTag"
+        branch: "{{ infrahub_branch }}"
+        data:
+          name: "{{ item }}"
+        state: present
+      loop: ["it-red", "it-blue"]
+
+    - name: Set one tag
+      opsmill.infrahub.node:
+        kind: "TestingThing"
+        branch: "{{ infrahub_branch }}"
+        data:
+          name: "{{ thing_name }}"
+          tags: [{hfid: ["it-blue"]}]
+        state: present
+      register: r_tags
+
+    - name: Assert set one tag reported changed
+      ansible.builtin.assert:
+        that:
+          - r_tags.changed
+        fail_msg: "set one tag reported changed: {{ r_tags }}"
+
+    - name: Set one tag again (no change expected)
+      opsmill.infrahub.node:
+        kind: "TestingThing"
+        branch: "{{ infrahub_branch }}"
+        data:
+          name: "{{ thing_name }}"
+          tags: [{hfid: ["it-blue"]}]
+        state: present
+      register: r_tags_again
+
+    - name: Assert set one tag again is idempotent
+      ansible.builtin.assert:
+        that:
+          - not r_tags_again.changed
+        fail_msg: "set one tag again is idempotent: {{ r_tags_again }}"
+
+    - name: Replace it with another tag
+      opsmill.infrahub.node:
+        kind: "TestingThing"
+        branch: "{{ infrahub_branch }}"
+        data:
+          name: "{{ thing_name }}"
+          tags: [{hfid: ["it-red"]}]
+        state: present
+      register: r_tags_one
+
+    - name: Assert replace it with another tag reported changed
+      ansible.builtin.assert:
+        that:
+          - r_tags_one.changed
+        fail_msg: "replace it with another tag reported changed: {{ r_tags_one }}"
+
+    - name: Replace it with another tag again (no change expected)
+      opsmill.infrahub.node:
+        kind: "TestingThing"
+        branch: "{{ infrahub_branch }}"
+        data:
+          name: "{{ thing_name }}"
+          tags: [{hfid: ["it-red"]}]
+        state: present
+      register: r_tags_one_again
+
+    - name: Assert replace it with another tag again is idempotent
+      ansible.builtin.assert:
+        that:
+          - not r_tags_one_again.changed
+        fail_msg: "replace it with another tag again is idempotent: {{ r_tags_one_again }}"
+
+    - name: Remove every tag
+      opsmill.infrahub.node:
+        kind: "TestingThing"
+        branch: "{{ infrahub_branch }}"
+        data:
+          name: "{{ thing_name }}"
+          tags: []
+        state: present
+      register: r_tags_none
+
+    - name: Assert remove every tag reported changed
+      ansible.builtin.assert:
+        that:
+          - r_tags_none.changed
+        fail_msg: "remove every tag reported changed: {{ r_tags_none }}"
+
+    - name: Remove every tag again (no change expected)
+      opsmill.infrahub.node:
+        kind: "TestingThing"
+        branch: "{{ infrahub_branch }}"
+        data:
+          name: "{{ thing_name }}"
+          tags: []
+        state: present
+      register: r_tags_none_again
+
+    - name: Assert remove every tag again is idempotent
+      ansible.builtin.assert:
+        that:
+          - not r_tags_none_again.changed
+        fail_msg: "remove every tag again is idempotent: {{ r_tags_none_again }}"
+
     - name: Delete the thing
       opsmill.infrahub.node:
         kind: "TestingThing"
