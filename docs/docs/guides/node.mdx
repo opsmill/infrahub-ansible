@@ -222,3 +222,21 @@ changed: [localhost] => {"BuiltinTag": {"__typename": "BuiltinTag", "description
 </details>
 </TabItem>
 </Tabs>
+
+### Viewing which nodes a task changed
+
+With Infrahub 1.13 or later and an `infrahub-sdk` that has `report_changes`, the result of the `node` module lists every node that Infrahub changed in `affected_nodes`. For example, when you delete a device, you can view which interfaces were deleted with it:
+
+```yaml
+- name: Delete a device
+  opsmill.infrahub.node:
+    kind: "InfraDevice"
+    data:
+      name: "atl1-edge1"
+    state: absent
+  register: result
+
+- name: Show the nodes that were deleted
+  ansible.builtin.debug:
+    msg: "{{ result.affected_nodes | default([]) | selectattr('action', 'equalto', 'DELETED') | map(attribute='display_label') }}"
+```

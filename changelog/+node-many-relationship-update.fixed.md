@@ -1,0 +1,1 @@
+The `node` module now updates the peers of a relationship with cardinality many on an existing node, and removes them all when the task passes an empty list. Before, the task reported `changed` on every run, but the peers stayed the same.

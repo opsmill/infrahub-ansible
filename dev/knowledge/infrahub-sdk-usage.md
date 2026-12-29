@@ -82,10 +82,16 @@ node = client.create_node(
     branch="main",
 )
 
-# Save/delete (static methods taking node objects)
-InfrahubclientWrapper.save_node(node, allow_upsert=False)
-InfrahubclientWrapper.delete_node(node)
+# Save, update or delete a node object
+report = client.save_node(node, allow_upsert=False)
+report = client.update_node(node)
+report = client.delete_node(node)
 ```
+
+These three methods return what the server changed (`SaveResult` or `DeleteResult` of the SDK).
+They return `None` when the SDK has no `report_changes` argument, or when the server is older than
+Infrahub 1.13. An older server rejects the request before it writes anything, and the wrapper then
+sends the mutation again without asking for the report.
 
 **Schema Operations:**
 
@@ -175,7 +181,16 @@ The module tracks changes through:
 1. Fetch existing object (by `id`, `hfid`, or filters)
 2. Compare current state with desired state
 3. Only make API calls if changes are needed
-4. Report `changed: true/false` accurately
+4. Take `changed` from the report of the server when there is one, and from the comparison otherwise
+
+The comparison stays necessary for `--check` and `--diff`: the report exists only after the mutation
+ran, and it has no values. The comparison can also find a difference where the server finds none, for
+example between `10.0.0.1` and `10.0.0.1/32`, so `--check` can announce a change that the run then
+reports as `ok`.
+
+`UNCHANGED` means that the server changed nothing, not that the node matches the task. A field that the
+SDK leaves out of the mutation is also reported as `UNCHANGED`, so `_update_object` must make sure that
+every changed field is sent.
 
 ### HFID (Human-Friendly ID)
 

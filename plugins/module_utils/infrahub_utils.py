@@ -4,6 +4,7 @@ __metaclass__ = type
 
 import base64
 import hashlib
+import inspect
 import traceback
 from copy import deepcopy
 from dataclasses import dataclass, field
@@ -17,14 +18,14 @@ from ansible_collections.opsmill.infrahub.plugins.module_utils.peers import Peer
 from ansible_collections.opsmill.infrahub.plugins.module_utils.projection import NodeProjection
 
 if TYPE_CHECKING:
-    from collections.abc import Iterator
+    from collections.abc import Callable, Iterator
 
     from ansible.module_utils.basic import AnsibleModule, Display
     from infrahub_sdk.branch import BranchData
 
 try:
     from infrahub_sdk import Config, InfrahubClientSync
-    from infrahub_sdk.exceptions import BranchNotFoundError, SchemaNotFoundError
+    from infrahub_sdk.exceptions import BranchNotFoundError, GraphQLError, SchemaNotFoundError
     from infrahub_sdk.graphql import Query
     from infrahub_sdk.node import (
         InfrahubNodeSync,
@@ -560,18 +561,55 @@ if HAS_INFRAHUBCLIENT:
             return self.client.branch.delete(branch_name=name)
 
         @staticmethod
-        def save_node(node: InfrahubNodeSync, allow_upsert: bool = True) -> None:
+        def _mutate(mutation: Callable[..., Any], **kwargs: Any) -> Any | None:
+            """
+            Run a mutation of the SDK and ask the server to report what it changed.
+
+            The report needs an SDK that has ``report_changes`` and Infrahub 1.13 or later. An older
+            server rejects the request while it validates the query, before it writes anything, so the
+            mutation is then sent again without the report.
+
+            Parameters:
+                mutation (Callable): Bound ``save``, ``update`` or ``delete`` method of a node.
+
+            Returns:
+                SaveResult | DeleteResult | None: The report, or None when the SDK or the server has none.
+            """
+            if "report_changes" in inspect.signature(mutation).parameters:
+                try:
+                    return mutation(report_changes=True, **kwargs)
+                except GraphQLError as exc:
+                    if "Cannot query field 'affected_nodes'" not in str(exc.errors):
+                        raise
+            mutation(**kwargs)
+            return None
+
+        def save_node(self, node: InfrahubNodeSync, allow_upsert: bool = True) -> Any | None:
             """
             Save changes to a node
-            """
-            node.save(allow_upsert=allow_upsert)
 
-        @staticmethod
-        def delete_node(node: InfrahubNodeSync) -> None:
+            Returns:
+                SaveResult | None: What the server changed, or None when it cannot report it.
+            """
+            return self._mutate(node.save, allow_upsert=allow_upsert)
+
+        def update_node(self, node: InfrahubNodeSync) -> Any | None:
+            """
+            Send the modified fields of an existing node
+
+            Returns:
+                SaveResult | None: What the server changed, or None when it cannot report it.
+            """
+            return self._mutate(node.update)
+
+        def delete_node(self, node: InfrahubNodeSync) -> Any | None:
             """
             Delete a node
+
+            Returns:
+                DeleteResult | None: What the server changed, or None when it cannot report it.
             """
-            node.delete()
+            return self._mutate(node.delete)
 
         @staticmethod
         def get_file_object_local_checksum(file_path: str) -> str:
@@ -1650,15 +1688,18 @@ if HAS_INFRAHUBCLIENT:
 
             return node
 
-        def save_node(self, node: InfrahubNodeSync) -> None:
+        def save_node(self, node: InfrahubNodeSync) -> Any | None:
             """
             Save a node
 
             Parameters:
                 node (InfrahubNodeSync): the node to save in Infrahub
+
+            Returns:
+                SaveResult | None: What the server changed, or None when it cannot report it.
             """
             try:
-                self.wrapper.save_node(node=node)
+                report = self.wrapper.save_node(node=node)
             except Exception as exc:
                 raise Exception(f"Failed to save node {node} {exc}")
 
@@ -1666,13 +1707,17 @@ if HAS_INFRAHUBCLIENT:
             if not node.id:
                 raise Exception(f"Failed to save node {node}")
 
-        def delete_node(self, node: InfrahubNodeSync) -> bool:
+            return report
+
+        def delete_node(self, node: InfrahubNodeSync) -> Any | None:
             """
             Delete a node from Infrahub
 
+            Returns:
+                DeleteResult | None: What the server changed, or None when it cannot report it.
             """
             try:
-                self.wrapper.delete_node(node=node)
+                return self.wrapper.delete_node(node=node)
 
             except Exception as exc:
                 self._handle_display(
@@ -1681,8 +1726,6 @@ if HAS_INFRAHUBCLIENT:
                     level="ERROR",
                 )
                 raise
-
-            return node
 
         def create_branch(
             self, name: str, description: str | None = "", sync_with_git: bool = False
@@ -1819,6 +1862,10 @@ if HAS_INFRAHUBCLIENT:
 
         """
 
+        # What the server reported about the last mutation. None when no mutation ran, or
+        # when the SDK or the server cannot report it.
+        report: Any | None = None
+
         def __init__(self, module: AnsibleModule, client: InfrahubclientWrapper | None = None) -> None:
             self.module = module
             self.state = self.module.params["state"]
@@ -1879,6 +1926,20 @@ if HAS_INFRAHUBCLIENT:
                 dict: Ansible Diff Before and After
             """
             return {"before": before, "after": after}
+
+        def _reported_outcome(self) -> str | None:
+            """
+            Returns:
+                str | None: CREATED, UPDATED or UNCHANGED as reported by the server, or None without a report.
+            """
+            return self.report.outcome.value if self.report else None
+
+        def _add_affected_nodes(self) -> None:
+            """
+            Add the nodes that the server reported as changed to the module result.
+            """
+            if self.report:
+                self.result["affected_nodes"] = self.report.model_dump(mode="json")["affected_nodes"]
 
         # TODO: Should be replace after https://github.com/opsmill/infrahub-sdk-python/issues/267
         def rebuild_hfid_from_data(
@@ -2024,7 +2085,7 @@ if HAS_INFRAHUBCLIENT:
             try:
                 node = processor.create_node(kind=kind, data=data)
                 if not self.check_mode:
-                    processor.save_node(node=node)
+                    self.report = processor.save_node(node=node)
             except Exception as exc:
                 self._handle_errors(msg=str(exc))
 
@@ -2148,6 +2209,33 @@ if HAS_INFRAHUBCLIENT:
 
             return rel_value
 
+        def _send_update(self, peers_to_remove: dict[str, list[str]]) -> bool:
+            """
+            Send the changes of the current node to Infrahub.
+
+            Parameters:
+                peers_to_remove (dict[str, list[str]]): IDs of the peers to remove, by relationship name
+
+            Returns:
+                bool: False when the server reports that nothing changed. The comparison can find a difference
+                where the server finds none, for example "10.0.0.1" and "10.0.0.1/32".
+            """
+            peers_removed = False
+            try:
+                # Removed first: the server can reject this, for example for a mandatory
+                # relationship, and then nothing is written.
+                for rel_name, peer_ids in peers_to_remove.items():
+                    self.infrahub_node.remove_relationships(relation_to_update=rel_name, related_nodes=peer_ids)
+                    peers_removed = True
+                self.report = self.wrapper.update_node(self.infrahub_node)
+            except Exception as exc:
+                self.module.fail_json(msg=str(exc), changed=peers_removed)
+
+            if peers_removed:
+                # The report covers only the update, so it would leave out the removed peers.
+                self.report = None
+            return self._reported_outcome() != "UNCHANGED"
+
         def _update_object(self, data: dict) -> tuple[InfrahubNodeSync, dict]:
             """
             Update an Infrahub Object.
@@ -2170,6 +2258,8 @@ if HAS_INFRAHUBCLIENT:
                     serialized_before[key] = self._normalize_rel_id_to_hfid(key, serialized_before.get(key))
                     # Also normalize the format (e.g., {"hfid": ["single"]} -> {"id": "single"})
                     serialized_before[key] = self._normalize_rel_format(serialized_before[key])
+
+            peers_to_remove: dict[str, list[str]] = {}
 
             # TODO: SDK should provide a way to do that
             # https://github.com/opsmill/infrahub-sdk-python/issues/272
@@ -2196,18 +2286,22 @@ if HAS_INFRAHUBCLIENT:
                             rel_data,
                         )
                     elif rel_schema.cardinality == RelationshipCardinality.MANY:
-                        setattr(
-                            self.infrahub_node,
-                            attr_name,
-                            RelationshipManagerSync(
-                                name=attr_name,
-                                client=self.infrahub_node._client,
-                                node=self.infrahub_node,
-                                branch=self.infrahub_node._branch,
-                                schema=rel_schema,
-                                data=rel_data,
-                            ),
+                        current_peers = getattr(self.infrahub_node, attr_name).peer_ids
+                        manager = RelationshipManagerSync(
+                            name=attr_name,
+                            client=self.infrahub_node._client,
+                            node=self.infrahub_node,
+                            branch=self.infrahub_node._branch,
+                            schema=rel_schema,
+                            data=rel_data,
                         )
+                        # A new manager counts as unmodified, and update() leaves unmodified
+                        # relationships out of the mutation.
+                        manager._has_update = rel_data is not None
+                        setattr(self.infrahub_node, attr_name, manager)
+                        # update() also leaves out an empty list, so its peers are removed separately.
+                        if rel_data == [] and current_peers:
+                            peers_to_remove[attr_name] = current_peers
 
             # TODO: SDK should provide a way to do that too ...
             # https://github.com/opsmill/infrahub-sdk-python/issues/271
@@ -2230,8 +2324,8 @@ if HAS_INFRAHUBCLIENT:
                     data_before[key] = key_before
                     data_after[key] = key_after
 
-            if not self.check_mode:
-                self.infrahub_node.update()
+            if not self.check_mode and not self._send_update(peers_to_remove=peers_to_remove):
+                return self.infrahub_node, None
 
             diff = self._build_diff(before=data_before, after=data_after)
             return self.infrahub_node, diff
@@ -2246,7 +2340,7 @@ if HAS_INFRAHUBCLIENT:
             if not self.check_mode:
                 try:
                     processor = InfrahubNodesProcessor(client=self.wrapper)
-                    processor.delete_node(self.infrahub_node)
+                    self.report = processor.delete_node(self.infrahub_node)
                 except Exception as exc:
                     self._handle_errors(msg=str(exc))
 
@@ -2304,9 +2398,18 @@ if HAS_INFRAHUBCLIENT:
                 self.result["msg"] = data
                 self.infrahub_node, diff = self._create_object(kind=kind, data=object_data)
                 identifier = get_node_identifier(node=self.infrahub_node)
-                self.result["msg"] = f"{kind} {identifier} created"
-                self.result["changed"] = True
-                self.result["diff"] = diff
+                # The upsert can find a node that the lookup did not, for example when the
+                # human-friendly ID goes through a relationship.
+                outcome = self._reported_outcome()
+                if outcome == "UNCHANGED":
+                    self.result["msg"] = f"{kind} {identifier} already exists"
+                elif outcome == "UPDATED":
+                    self.result["msg"] = f"{kind} {identifier} updated"
+                    self.result["changed"] = True
+                else:
+                    self.result["msg"] = f"{kind} {identifier} created"
+                    self.result["changed"] = True
+                    self.result["diff"] = diff
             else:
                 self.infrahub_node, diff = self._update_object(data=object_data)
                 identifier = get_node_identifier(node=self.infrahub_node)
@@ -2316,6 +2419,7 @@ if HAS_INFRAHUBCLIENT:
                     self.result["diff"] = diff
                 else:
                     self.result["msg"] = f"{kind} {identifier} already exists"
+            self._add_affected_nodes()
 
         def _ensure_object_absent(self, kind: str, data: dict) -> None:
             """
@@ -2335,6 +2439,7 @@ if HAS_INFRAHUBCLIENT:
                 self.result["msg"] = f"{kind} {identifier} deleted"
                 self.result["changed"] = True
                 self.result["diff"] = diff
+                self._add_affected_nodes()
 
         def run(self):
             """
