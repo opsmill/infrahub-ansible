@@ -23,9 +23,10 @@ KIND = "TestingDevice"
 AFFECTED = [{"id": "d1", "kind": KIND, "action": "UPDATED", "display_label": "d1", "hfid": ["d1"]}]
 
 
-def _report(outcome="UPDATED", affected=AFFECTED):
+def _report(outcome="UPDATED", affected=None):
+    nodes = AFFECTED if affected is None else affected
     return SimpleNamespace(
-        outcome=SimpleNamespace(value=outcome), model_dump=lambda mode: {"outcome": outcome, "affected_nodes": affected}
+        outcome=SimpleNamespace(value=outcome), model_dump=lambda mode: {"outcome": outcome, "affected_nodes": nodes}
     )
 
 
