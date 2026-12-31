@@ -75,5 +75,5 @@ Load, check, or export schemas in Infrahub through the Infrahub SDK. Use C(actio
 | `warnings` | `list` | Schema warnings returned during load. |
 | `valid` | `bool` | Whether the schema passed validation. |
 | `errors` | `dict` | Validation errors when schema check fails. |
-| `schemas` | `dict` | Exported schemas organized by namespace. |
+| `schemas` | `dict` | Exported schemas organized by namespace, as a dictionary with the name of the namespace as key. Each namespace has the lists C(nodes) and C(generics). A list without elements is left out. With infrahub-sdk 1.22.0 to 1.25.0, the nodes and generics also have values that Infrahub derives, such as C(kind) and C(label). A requested namespace that does not exist is left out. To load a namespace again, add C(version) with the value C(1.0), because Infrahub requires it. With an infrahub-sdk that requires Infrahub 1.13.0 or later for the export, each namespace also has C(version) and C(infrahub_version), and most of the derived values are left out. The task fails when a requested namespace does not exist. |
 | `msg` | `str` | Message indicating the result of the operation. |

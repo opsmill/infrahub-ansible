@@ -243,9 +243,28 @@ if HAS_INFRAHUBCLIENT:
 
             self.module.exit_json(
                 changed=False,
-                schemas=exported,
+                schemas=self._schemas_by_namespace(exported),
                 msg="Schema exported successfully",
             )
+
+        @staticmethod
+        def _schemas_by_namespace(exported: Any) -> dict[str, dict[str, Any]]:
+            """Convert the export of the SDK to plain dictionaries, with the namespace as key.
+
+            Parameters:
+                exported: The export, as the installed SDK returns it.
+
+            Returns:
+                dict: The nodes and generics of each namespace, with the other fields that the SDK gives for it.
+            """
+            from infrahub_sdk import schema as sdk_schema
+
+            # An SDK with this function exports one document for all namespaces, any other SDK one entry per namespace.
+            split_by_namespace = getattr(sdk_schema, "split_by_namespace", None)
+            schemas: dict[str, dict[str, Any]] = (
+                split_by_namespace(exported) if split_by_namespace else exported.to_dict()
+            )
+            return schemas
 
 
 if not HAS_INFRAHUBCLIENT:
