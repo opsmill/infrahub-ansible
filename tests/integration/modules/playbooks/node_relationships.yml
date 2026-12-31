@@ -1,0 +1,123 @@
+---
+# Self-asserting relationship writes: create with a cardinality-one `site` and
+# cardinality-many `tags` -> idempotent re-create -> change the site -> remove the site.
+# The tags do not change. The test checks via the SDK that the device ends with the
+# tags and without a site.
+# Runs against the branch given by `infrahub_branch`.
+- name: Node module relationships
+  gather_facts: false
+  hosts: localhost
+  vars:
+    infrahub_branch: "main"
+    device_name: "device-1"
+    # In the order in which Infrahub returns them: in another order, each run reports a change.
+    device_tags: [["blue"], ["red"]]
+
+  tasks:
+    - name: Create the sites
+      opsmill.infrahub.node:
+        kind: "TestingSite"
+        branch: "{{ infrahub_branch }}"
+        data:
+          name: "{{ item }}"
+        state: present
+      loop: ["device-site-1", "device-site-2"]
+
+    - name: Create the tags
+      opsmill.infrahub.node:
+        kind: "TestingTag"
+        branch: "{{ infrahub_branch }}"
+        data:
+          name: "{{ item }}"
+        state: present
+      loop: ["blue", "red"]
+
+    - name: Create the device with a site and tags
+      opsmill.infrahub.node:
+        kind: "TestingDevice"
+        branch: "{{ infrahub_branch }}"
+        data:
+          name: "{{ device_name }}"
+          site: ["device-site-1"]
+          tags: "{{ device_tags }}"
+        state: present
+      register: r_create
+
+    - name: Assert create reported changed
+      ansible.builtin.assert:
+        that:
+          - r_create.changed
+        fail_msg: "create should be changed: {{ r_create }}"
+
+    - name: Create the device again (no change expected)
+      opsmill.infrahub.node:
+        kind: "TestingDevice"
+        branch: "{{ infrahub_branch }}"
+        data:
+          name: "{{ device_name }}"
+          site: ["device-site-1"]
+          tags: "{{ device_tags }}"
+        state: present
+      register: r_recreate
+
+    - name: Assert re-create is idempotent
+      ansible.builtin.assert:
+        that:
+          - not r_recreate.changed
+        fail_msg: "re-create should be idempotent: {{ r_recreate }}"
+
+    - name: Move the device to the other site
+      opsmill.infrahub.node:
+        kind: "TestingDevice"
+        branch: "{{ infrahub_branch }}"
+        data:
+          name: "{{ device_name }}"
+          site: ["device-site-2"]
+          tags: "{{ device_tags }}"
+        state: present
+      register: r_move
+
+    - name: Read the relationships of the device
+      opsmill.infrahub.query_graphql:
+        branch: "{{ infrahub_branch }}"
+        query: |
+          query DeviceRelationships($name: String!) {
+            TestingDevice(name__value: $name) {
+              edges {
+                node {
+                  site { node { hfid } }
+                  tags { edges { node { hfid } } }
+                }
+              }
+            }
+          }
+        graph_variables:
+          name: "{{ device_name }}"
+      register: r_read
+
+    - name: Assert the site changed and the tags did not
+      ansible.builtin.assert:
+        that:
+          - r_move.changed
+          - r_device.site.node.hfid == ["device-site-2"]
+          - r_device.tags.edges | map(attribute="node.hfid") | list == device_tags
+        fail_msg: "the device should be at device-site-2 with its tags: {{ r_move }} {{ r_read }}"
+      vars:
+        r_device: "{{ r_read.response.TestingDevice.edges[0].node }}"
+
+    - name: Remove the site
+      opsmill.infrahub.node:
+        kind: "TestingDevice"
+        branch: "{{ infrahub_branch }}"
+        data:
+          name: "{{ device_name }}"
+          site: null
+          tags: "{{ device_tags }}"
+        state: present
+      register: r_remove
+
+    - name: Assert remove reported changed
+      ansible.builtin.assert:
+        that:
+          - r_remove.changed
+        fail_msg: "removing the site should be changed: {{ r_remove }}"
