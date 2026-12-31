@@ -133,7 +133,7 @@ def test_export_returns_plain_values_by_namespace(sdk, run_export):
 
 
 def test_export_without_nodes_and_generics_is_an_empty_dictionary(sdk, run_export):
-    build, _ = sdk
+    build, _fields = sdk
 
     result = run_export(build())
 
