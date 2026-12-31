@@ -24,7 +24,7 @@ pytest.importorskip("infrahub_testcontainers")
 from infrahub_sdk.testing.docker import TestInfrahubDockerClient
 from infrahub_testcontainers.container import PROJECT_ENV_VARIABLES
 
-from .schema import THING, load_schema
+from .schema import PORT, SITE, THING, load_schema
 
 pytestmark = pytest.mark.integration
 
@@ -36,7 +36,7 @@ TEST_BRANCH = "ansible-modules-it"
 class TestModulesIntegration(TestInfrahubDockerClient):
     @pytest.fixture(scope="class")
     def node_branch(self, client_sync, schema_loader) -> str:
-        """A dedicated branch with the TestingThing schema for the node tests."""
+        """A dedicated branch with the test schema for the node tests."""
         client_sync.branch.create(branch_name=TEST_BRANCH, wait_until_completion=True)
         load_schema(client_sync, branch=TEST_BRANCH, loader=schema_loader)
         return TEST_BRANCH
@@ -72,6 +72,15 @@ class TestModulesIntegration(TestInfrahubDockerClient):
         # --check must not have created the node.
         created = client_sync.filters(kind=THING, name__value="check-widget", branch=node_branch)
         assert created == []
+
+    def test_node_update_through_generic_keeps_peer(self, infrahub_port, client_sync, node_branch):
+        result = self._run_playbook(infrahub_port, "node_update_through_generic.yml", {"infrahub_branch": node_branch})
+        assert result.returncode == 0, f"playbook failed:\n{result.stdout}\n{result.stderr}"
+        site = client_sync.get(kind=SITE, name__value="site-1", branch=node_branch)
+        port = client_sync.get(kind=PORT, name__value="port-1", branch=node_branch)
+        assert port.description.value == "second"
+        # The site is not in the data of the update, so the port must still have it.
+        assert port.site.id == site.id
 
     def test_branch_module_lifecycle(self, infrahub_port, client_sync):
         mod_branch = "ansible-module-managed-branch"
