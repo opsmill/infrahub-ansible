@@ -72,7 +72,8 @@ Load, check, or export schemas in Infrahub through the Infrahub SDK. Use C(actio
 | `schema_updated` | `bool` | Whether the schema hash changed after loading. |
 | `hash` | `str` | New schema hash after loading. |
 | `previous_hash` | `str` | Previous schema hash before loading. |
-| `warnings` | `list` | Schema warnings returned during load. |
+| `schema_warnings` | `list` | Warnings that Infrahub returned for the schemas, an empty list when there are none. C(message) holds the text and C(type) the type of the warning, for example C(deprecation). C(kinds) lists what the warning is about. Each entry has the C(kind) and, in C(field), the attribute or relationship, or null when the warning is about the kind itself. |
+| `warnings` | `list` | Text of each warning that Ansible reports for the task. Includes the text of each warning in C(schema_warnings), followed by its kinds in brackets. |
 | `valid` | `bool` | Whether the schema passed validation. |
 | `errors` | `dict` | Validation errors when schema check fails. |
 | `schemas` | `dict` | Exported schemas organized by namespace. |

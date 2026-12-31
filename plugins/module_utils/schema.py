@@ -165,12 +165,17 @@ if HAS_INFRAHUBCLIENT:
                     changed=False,
                 )
 
+            for warning in response.warnings:
+                # The message does not always name the kind, attribute or relationship to correct in the schema file.
+                places = ", ".join(kind.display for kind in warning.kinds)
+                self.module.warn(f"{warning.message} [{places}]" if places else warning.message)
+
             result = {
                 "changed": bool(response.schema_updated),
                 "schema_updated": bool(response.schema_updated),
                 "hash": response.hash,
                 "previous_hash": response.previous_hash,
-                "warnings": response.warnings or [],
+                "schema_warnings": [warning.model_dump(mode="json") for warning in response.warnings],
                 "msg": "Schema loaded successfully" if response.schema_updated else "Schema already up to date",
             }
 

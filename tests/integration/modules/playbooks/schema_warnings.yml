@@ -1,0 +1,76 @@
+---
+# Self-asserting schema module: a load for which Infrahub returns a warning is not a failed task.
+# Loads onto the branch given by `infrahub_branch`.
+- name: Schema module load with a warning
+  gather_facts: false
+  hosts: localhost
+  vars:
+    infrahub_branch: "main"
+    # Infrahub returns a warning for the deprecated field `default_filter`.
+    schema_with_warning:
+      - version: "1.0"
+        nodes:
+          - namespace: "Testing"
+            name: "Gauge"
+            default_filter: "name__value"
+            attributes:
+              - name: "name"
+                kind: "Text"
+                unique: true
+    schema_without_warning:
+      - version: "1.0"
+        nodes:
+          - namespace: "Testing"
+            name: "Gauge"
+            attributes:
+              - name: "name"
+                kind: "Text"
+                unique: true
+
+  tasks:
+    - name: Load a schema for which Infrahub returns a warning
+      opsmill.infrahub.schema:
+        action: load
+        branch: "{{ infrahub_branch }}"
+        schemas: "{{ schema_with_warning }}"
+      register: r_first
+
+    - name: Assert the load applied the schema and returned the warning
+      ansible.builtin.assert:
+        that:
+          - r_first.changed is true
+          - r_first.hash != r_first.previous_hash
+          - r_first.schema_warnings | length == 1
+          - r_first.schema_warnings[0].type == "deprecation"
+          - r_first.schema_warnings[0].message == "default_filter is deprecated"
+          - r_first.schema_warnings[0].kinds | map(attribute="kind") | list == ["TestingGauge"]
+          - "'default_filter is deprecated [TestingGauge]' in r_first.warnings"
+        fail_msg: "load with a warning should be changed and return the warning: {{ r_first }}"
+
+    - name: Load the same schema again
+      opsmill.infrahub.schema:
+        action: load
+        branch: "{{ infrahub_branch }}"
+        schemas: "{{ schema_with_warning }}"
+      register: r_again
+
+    - name: Assert the second load changed nothing and returned the same warning
+      ansible.builtin.assert:
+        that:
+          - r_again.changed is false
+          - r_again.hash == r_first.hash
+          - r_again.schema_warnings == r_first.schema_warnings
+        fail_msg: "second load should not be changed and return the warning: {{ r_again }}"
+
+    - name: Load a schema for which Infrahub returns no warning
+      opsmill.infrahub.schema:
+        action: load
+        branch: "{{ infrahub_branch }}"
+        schemas: "{{ schema_without_warning }}"
+      register: r_without
+
+    - name: Assert the load returned an empty list of warnings
+      ansible.builtin.assert:
+        that:
+          - r_without.schema_warnings == []
+        fail_msg: "load without a warning should return an empty list: {{ r_without }}"
