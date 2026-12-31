@@ -1,0 +1,14 @@
+---
+version: "1.0"
+extensions:
+  nodes:
+    - kind: "TestingGadget"
+      attributes:
+        - name: "color"
+          kind: "Text"
+          optional: true
+      relationships:
+        - name: "parts"
+          peer: "TestingPart"
+          cardinality: "many"
+          optional: true
