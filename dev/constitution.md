@@ -79,7 +79,7 @@ Three test tiers ensure collection quality:
 
 - **Python**: >=3.10, <3.14
 - **Ansible**: ansible-core >=2.17.7rc1 (Python 3.10+)
-- **infrahub-sdk**: >=1.5, <2.0 (with `[all]` extras for sync support)
+- **infrahub-sdk**: >=1.22.0, <2.0 (the core package includes the synchronous client)
 - **License**: GPLv3 — copyright header required on every Python file
 - **Linting**: Ruff with `select = ["ALL"]`, line-length 120 (hard limit 150), double quotes, spaces, preview mode enabled
 - **Additional linters**: yamllint, ansible-lint, rumdl, Vale

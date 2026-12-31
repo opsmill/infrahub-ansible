@@ -1,0 +1,47 @@
+---
+# Change an attribute of a port with the generic as `kind` and the `id` of the port.
+# The generic does not have the `site` relationship; the test checks via the SDK that
+# the port keeps its site. Runs against the branch given by `infrahub_branch`.
+- name: Node update through a generic kind
+  gather_facts: false
+  hosts: localhost
+  vars:
+    infrahub_branch: "main"
+    site_name: "site-1"
+    port_name: "port-1"
+
+  tasks:
+    - name: Create the site
+      opsmill.infrahub.node:
+        kind: "TestingSite"
+        branch: "{{ infrahub_branch }}"
+        data:
+          name: "{{ site_name }}"
+        state: present
+
+    - name: Create the port at the site
+      opsmill.infrahub.node:
+        kind: "TestingPort"
+        branch: "{{ infrahub_branch }}"
+        data:
+          name: "{{ port_name }}"
+          description: "first"
+          site: ["{{ site_name }}"]
+        state: present
+      register: r_create
+
+    - name: Update the description through the generic
+      opsmill.infrahub.node:
+        kind: "TestingEndpoint"
+        branch: "{{ infrahub_branch }}"
+        data:
+          id: "{{ r_create.TestingPort.id }}"
+          description: "second"
+        state: present
+      register: r_update
+
+    - name: Assert update reported changed
+      ansible.builtin.assert:
+        that:
+          - r_update.changed
+        fail_msg: "update should be changed: {{ r_update }}"

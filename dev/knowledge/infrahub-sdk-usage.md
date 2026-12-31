@@ -7,11 +7,11 @@ This collection wraps the `infrahub-sdk` Python package to interact with the Inf
 ```toml
 # pyproject.toml
 dependencies = [
-    "infrahub-sdk[all]>=1.19.0,<2.0",
+    "infrahub-sdk>=1.22.0,<2.0",
 ]
 ```
 
-The `[all]` extras include sync support. This collection **only uses synchronous SDK methods** (`InfrahubClientSync`).
+The core package includes the synchronous client, so the collection does not install the `[all]` extra. This collection **only uses synchronous SDK methods** (`InfrahubClientSync`).
 
 ## InfrahubclientWrapper
 

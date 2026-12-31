@@ -2148,12 +2148,13 @@ if HAS_INFRAHUBCLIENT:
 
             return rel_value
 
-        def _update_object(self, data: dict) -> tuple[InfrahubNodeSync, dict]:
+        def _update_object(self, data: dict, compare_only: bool = False) -> tuple[InfrahubNodeSync, dict]:
             """
             Update an Infrahub Object.
 
             Parameters:
                 data (dict): The data for this object
+                compare_only (bool): Whether to return the diff without sending the update. Defaults to False.
 
             Returns:
                 tuple(object, diff): tuple of the InfrahubNodeSync created in Infrahub and the Ansible diff.
@@ -2230,7 +2231,7 @@ if HAS_INFRAHUBCLIENT:
                     data_before[key] = key_before
                     data_after[key] = key_after
 
-            if not self.check_mode:
+            if not self.check_mode and not compare_only:
                 self.infrahub_node.update()
 
             diff = self._build_diff(before=data_before, after=data_after)
@@ -2308,7 +2309,20 @@ if HAS_INFRAHUBCLIENT:
                 self.result["changed"] = True
                 self.result["diff"] = diff
             else:
-                self.infrahub_node, diff = self._update_object(data=object_data)
+                returned_node = self.infrahub_node
+                concrete_kind = returned_node.get_kind()
+                through_generic = concrete_kind != kind
+                self.infrahub_node, diff = self._update_object(data=object_data, compare_only=through_generic)
+                if through_generic and diff and not self.check_mode:
+                    # The response for a generic lacks the relationships that only the concrete kind has, and
+                    # infrahub-sdk before 1.22.0 removes the cardinality-one peers that a response lacks.
+                    self.infrahub_node = self._get_object(
+                        schema=returned_node._schema, kind=concrete_kind, data={**object_data, "id": returned_node.id}
+                    )
+                    if not self.infrahub_node:
+                        self._handle_errors(msg=f"{concrete_kind} {returned_node.id} no longer exists")
+                    self._update_object(data=object_data)
+                    self.infrahub_node = returned_node
                 identifier = get_node_identifier(node=self.infrahub_node)
                 if diff:
                     self.result["msg"] = f"{kind} {identifier} updated"

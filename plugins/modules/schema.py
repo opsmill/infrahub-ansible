@@ -19,7 +19,7 @@ description:
     - Use C(action=check) to validate schemas without applying them.
     - Use C(action=export) to export existing schemas from Infrahub.
 requirements:
-    - infrahub-sdk
+    - infrahub-sdk>=1.22.0
 options:
     api_endpoint:
         required: False
