@@ -183,6 +183,66 @@ In this example, we create BuiltinTags using a GraphQL mutation via the Query Pl
       register: created_tags
 ```
 
+#### Create a node with relationships
+
+This mutation creates an InfraDevice with one peer in the cardinality-one relationship `site` and two peers in the cardinality-many relationship `tags`. It has the format that Infrahub 1.13 requires:
+
+```yaml title="device.yml"
+---
+- name: Create InfraDevice using Query module
+  gather_facts: false
+  hosts: localhost
+  environment:
+    INFRAHUB_ADDRESS: "http://localhost:8000"
+    INFRAHUB_API_TOKEN: "{{ lookup('ansible.builtin.env', 'INFRAHUB_API_TOKEN') }}"
+
+  tasks:
+    - name: Create the device with its site and tags
+      opsmill.infrahub.query_graphql:
+        query: |
+          mutation CreateDevice($name: String!, $type: String!, $site: String!) {
+            InfraDeviceCreate(
+              data: {
+                name: {value: $name},
+                type: {value: $type},
+                site: {peer: {hfid: [$site]}},
+                tags: {peers: [{hfid: ["my-tag10"]}, {hfid: ["my-tag11"]}]}
+              }
+            ) {
+              ok
+              object {
+                id
+              }
+            }
+          }
+        graph_variables:
+          name: "atl1-sw2"
+          type: "MX204"
+          site: "atl1"
+```
+
+Infrahub 1.12 requires the earlier format, without `peer` and `peers`. For Infrahub 1.12, write the two relationships of this mutation as follows:
+
+```graphql
+site: {hfid: [$site]},
+tags: [{hfid: ["my-tag10"]}, {hfid: ["my-tag11"]}]
+```
+
+The two formats apply to the Create, Update and Upsert mutations. The `RelationshipAdd` and `RelationshipRemove` mutations do not change.
+
+| Change to the node | Infrahub 1.12 | Infrahub 1.13 |
+| --- | --- | --- |
+| Set the peer of a cardinality-one relationship | `site: {id: "..."}` | `site: {peer: {id: "..."}}` |
+| Set the peers of a cardinality-many relationship | `tags: [{id: "..."}]` | `tags: {peers: [{id: "..."}]}` |
+| Remove the peer of a cardinality-one relationship | `site: null` | `site: {peer: null}` |
+| Remove all peers of a cardinality-many relationship | `tags: []` | `tags: {peers: []}` |
+
+#### Change your mutations when you upgrade to Infrahub 1.13
+
+`opsmill.infrahub.query_graphql` and `opsmill.infrahub.lookup` send a mutation exactly as you wrote it. When you upgrade to Infrahub 1.13, change the relationships in each mutation that your playbooks send with them. Do not change the mutations before the upgrade, because Infrahub 1.12 refuses the new format. After the upgrade, Infrahub 1.13 refuses the earlier format.
+
+Do not change `data` of the `opsmill.infrahub.node` module. Its format is the same for Infrahub 1.12 and Infrahub 1.13, for example `site: "atl1"`. Do not write `peer` or `peers` in `data`: a task with `site: {peer: ...}` removes the site of an existing node, or creates a new node without a site, and a task with `tags: {peers: ...}` fails.
+
 </TabItem>
 </Tabs>
 
