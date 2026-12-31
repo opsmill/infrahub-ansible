@@ -251,7 +251,7 @@ if HAS_INFRAHUBCLIENT:
 
             # Step 2: Trigger regeneration using the artifact ID
             url = f"{self.client.address}/api/artifact/generate/{result['definition_id']}?branch={branch}"
-            payload = {"nodes": [target_id]}
+            payload = {"nodes": [node.id]}
             try:
                 resp = self.client._post(url=url, payload=payload)
                 resp.raise_for_status()
