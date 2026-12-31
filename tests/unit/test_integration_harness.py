@@ -12,8 +12,8 @@ in the nightly that needs docker.
 
 from __future__ import annotations
 
+import importlib.util
 import os
-import runpy
 import shutil
 import sys
 from pathlib import Path
@@ -141,8 +141,9 @@ def test_broker_address_follows_the_infrahub_version(
     monkeypatch: pytest.MonkeyPatch, environment: dict[str, str], expected: str | None
 ):
     """The harness sets the address when it is imported, so the test runs the module again."""
+    spec = importlib.util.spec_from_file_location("_harness_under_test", _harness.__file__)
     with monkeypatch.context() as patch:
         patch.setattr(os, "environ", environment)
-        runpy.run_path(_harness.__file__)
+        spec.loader.exec_module(importlib.util.module_from_spec(spec))
 
     assert environment.get("INFRAHUB_TESTING_BROKER_ADDRESS") == expected
