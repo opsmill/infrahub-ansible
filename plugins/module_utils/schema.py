@@ -78,7 +78,7 @@ if HAS_INFRAHUBCLIENT:
             """Merge inline schemas and file-based schemas into a single list.
 
             Returns:
-                list[dict]: Combined list of schema definitions.
+                list[dict]: Combined list of schema documents.
             """
             schemas = list(self.module.params.get("schemas") or [])
             schema_files = self.module.params.get("schema_files") or []
@@ -95,13 +95,13 @@ if HAS_INFRAHUBCLIENT:
             return schemas
 
         def _load_schema_files(self, file_paths: list[str]) -> list[dict[str, Any]]:
-            """Read and parse YAML schema files, extracting schema lists.
+            """Read and parse YAML schema files.
 
             Parameters:
                 file_paths (list[str]): List of YAML file paths to read.
 
             Returns:
-                list[dict]: Flat list of schema definitions extracted from files.
+                list[dict]: The complete schema document of each file, in the order of `file_paths`.
             """
             if not HAS_YAML:
                 self.module.fail_json(
@@ -121,18 +121,7 @@ if HAS_INFRAHUBCLIENT:
                 if not isinstance(data, dict):
                     self.module.fail_json(msg=f"Schema file '{file_path}' must contain a YAML mapping.")
 
-                nodes = data.get("nodes") or []
-                generics = data.get("generics") or []
-                extensions = data.get("extensions") or {}
-
-                schemas.extend(nodes)
-                schemas.extend(generics)
-
-                # Handle extensions (nodes/generics nested under extensions)
-                ext_nodes = extensions.get("nodes") or []
-                ext_generics = extensions.get("generics") or []
-                schemas.extend(ext_nodes)
-                schemas.extend(ext_generics)
+                schemas.append(data)
 
             return schemas
 

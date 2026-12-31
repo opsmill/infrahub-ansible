@@ -17,8 +17,8 @@ Load, check, or export schemas in Infrahub through the Infrahub SDK. Use C(actio
 | `validate_certs` | `bool` | No | True | Whether or not to validate SSL of the Infrahub instance |
 | `action` | `str` | Yes |  | The schema action to perform. C(load) loads schemas into Infrahub. C(check) validates schemas without applying them. C(export) exports existing schemas from Infrahub. |
 | `branch` | `str` | No | main | Branch in which the request is made |
-| `schemas` | `list` | No |  | List of inline schema definitions (nodes and generics). For C(load) and C(check), at least one of C(schemas) or C(schema_files) must be provided. |
-| `schema_files` | `list` | No |  | List of YAML file paths containing schema definitions. Files are read on the Ansible controller. For C(load) and C(check), at least one of C(schemas) or C(schema_files) must be provided. |
+| `schemas` | `list` | No |  | List of complete schema documents, each with the same content as a schema file. Each document needs C(version), and contains the C(nodes), C(generics) or C(extensions) to load. For C(load) and C(check), at least one of C(schemas) or C(schema_files) must be provided. |
+| `schema_files` | `list` | No |  | List of paths to YAML files. Each file contains one complete schema document, including C(version). Files are read on the Ansible controller. For C(load) and C(check), at least one of C(schemas) or C(schema_files) must be provided. |
 | `namespaces` | `list` | No |  | List of namespace names to filter the export. Only used with C(action=export). |
 | `wait_until_converged` | `bool` | No | False | Wait for schema to be synchronized across all workers. Only used with C(action=load). |
 
@@ -30,12 +30,14 @@ Load, check, or export schemas in Infrahub through the Infrahub SDK. Use C(actio
   opsmill.infrahub.schema:
     action: check
     schemas:
-      - name: Site
-        namespace: Location
-        attributes:
-          - name: name
-            kind: Text
-            unique: true
+      - version: "1.0"
+        nodes:
+          - name: Site
+            namespace: Location
+            attributes:
+              - name: name
+                kind: Text
+                unique: true
 
 - name: Load schema from file
   opsmill.infrahub.schema:

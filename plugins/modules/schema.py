@@ -60,14 +60,15 @@ options:
     schemas:
         required: False
         description:
-            - List of inline schema definitions (nodes and generics).
+            - List of complete schema documents, each with the same content as a schema file.
+            - Each document needs C(version), and contains the C(nodes), C(generics) or C(extensions) to load.
             - For C(load) and C(check), at least one of C(schemas) or C(schema_files) must be provided.
         type: list
         elements: dict
     schema_files:
         required: False
         description:
-            - List of YAML file paths containing schema definitions.
+            - List of paths to YAML files. Each file contains one complete schema document, including C(version).
             - Files are read on the Ansible controller.
             - For C(load) and C(check), at least one of C(schemas) or C(schema_files) must be provided.
         type: list
@@ -94,12 +95,14 @@ EXAMPLES = """
   opsmill.infrahub.schema:
     action: check
     schemas:
-      - name: Site
-        namespace: Location
-        attributes:
-          - name: name
-            kind: Text
-            unique: true
+      - version: "1.0"
+        nodes:
+          - name: Site
+            namespace: Location
+            attributes:
+              - name: name
+                kind: Text
+                unique: true
 
 - name: Load schema from file
   opsmill.infrahub.schema:

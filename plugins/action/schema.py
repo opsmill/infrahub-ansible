@@ -69,7 +69,7 @@ class ActionModule(ActionBase):
             file_paths: List of YAML file paths to read.
 
         Returns:
-            Flat list of schema definitions extracted from files.
+            The complete schema document of each file, in the order of `file_paths`.
         """
         schemas: list[dict] = []
         for file_path in file_paths:
@@ -88,16 +88,6 @@ class ActionModule(ActionBase):
             if not isinstance(data, dict):
                 raise AnsibleError(f"Schema file '{resolved_path}' must contain a YAML mapping.")
 
-            nodes = data.get("nodes") or []
-            generics = data.get("generics") or []
-            extensions = data.get("extensions") or {}
-
-            schemas.extend(nodes)
-            schemas.extend(generics)
-
-            ext_nodes = extensions.get("nodes") or []
-            ext_generics = extensions.get("generics") or []
-            schemas.extend(ext_nodes)
-            schemas.extend(ext_generics)
+            schemas.append(data)
 
         return schemas
