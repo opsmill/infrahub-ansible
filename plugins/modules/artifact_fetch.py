@@ -16,7 +16,7 @@ short_description: Fetch the content of an artifact from Infrahub
 description:
     - Fetch the content of an artifact from Infrahub through Infrahub SDK
 requirements:
-    - infrahub-sdk
+    - infrahub-sdk>=1.22.0
 options:
     api_endpoint:
         required: False

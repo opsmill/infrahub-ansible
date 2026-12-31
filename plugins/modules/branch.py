@@ -16,7 +16,7 @@ short_description: Creates, Updates or Deletes a branch in Infrahub
 description:
     - Creates, Updates or Deletes a branch (InrahubBranch) in Infrahub through Infrahub SDK
 requirements:
-    - infrahub-sdk
+    - infrahub-sdk>=1.22.0
 options:
     api_endpoint:
         required: False

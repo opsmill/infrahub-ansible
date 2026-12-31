@@ -9,7 +9,7 @@ __metaclass__ = type
 class ModuleDocFragment:
     BASE = r"""
 requirements:
-  - infrahub_sdk
+  - infrahub-sdk>=1.22.0
 options:
   api_endpoint:
     description: Endpoint of the Infrahub API

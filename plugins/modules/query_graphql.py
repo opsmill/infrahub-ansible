@@ -16,7 +16,7 @@ short_description: Queries and returns elements from Infrahub GraphQL API
 description:
     - Queries Infrahub via its GraphQL API through Infrahub SDK
 requirements:
-    - infrahub-sdk
+    - infrahub-sdk>=1.22.0
 options:
     api_endpoint:
         required: False

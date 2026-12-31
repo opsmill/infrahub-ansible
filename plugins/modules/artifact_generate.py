@@ -17,7 +17,7 @@ description:
     - Triggers the regeneration of an artifact for a specified target node in Infrahub.
     - The module looks up the artifact associated with the target node and triggers regeneration.
 requirements:
-    - infrahub-sdk
+    - infrahub-sdk>=1.22.0
 options:
     api_endpoint:
         required: False

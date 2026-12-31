@@ -10,7 +10,7 @@ requires-python = ">=3.11,<3.15"
 dependencies = [
     "ansible-core>=2.19.0",
     "filelock>=3.25.2",  # CVE-2025-68146: transitive dep of tox, pinned for security
-    "infrahub-sdk[all]>=1.19.0,<2.0",
+    "infrahub-sdk>=1.22.0,<2.0",
     "jinja2>=3.1.6",
 ]
 
@@ -23,6 +23,7 @@ numpy = [
 
 [dependency-groups]
 dev = [
+    "autoflake>=2.3.3",
     "codecov",
     "invoke>=3.0.3,<4",
     "mypy>=1.20.1,<3",
@@ -60,7 +61,9 @@ conflicts = [
 # psutil.cpu_freq(), which raises on macOS and aborts collection. Harmless when the
 # plugin isn't installed (e.g. the default dev env). The container fixtures come from
 # the base class, not this plugin.
-addopts = ["-p", "no:pytest-infrahub-performance-test"]
+# Disable the infrahub-sdk plugin too: pytest loads it at startup, it needs `rich` from
+# the SDK's `[all]` extra, and no test here uses it.
+addopts = ["-p", "no:pytest-infrahub-performance-test", "-p", "no:pytest-infrahub"]
 testpaths = [
     "tests"
 ]
