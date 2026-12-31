@@ -73,6 +73,10 @@ class TestModulesIntegration(TestInfrahubDockerClient):
         created = client_sync.filters(kind=THING, name__value="check-widget", branch=node_branch)
         assert created == []
 
+    def test_schema_module_export(self, infrahub_port, node_branch):
+        result = self._run_playbook(infrahub_port, "schema_export.yml", {"infrahub_branch": node_branch})
+        assert result.returncode == 0, f"playbook failed:\n{result.stdout}\n{result.stderr}"
+
     def test_node_update_through_generic_keeps_peer(self, infrahub_port, client_sync, node_branch):
         result = self._run_playbook(infrahub_port, "node_update_through_generic.yml", {"infrahub_branch": node_branch})
         assert result.returncode == 0, f"playbook failed:\n{result.stdout}\n{result.stderr}"

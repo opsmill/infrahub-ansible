@@ -1,0 +1,92 @@
+---
+# Self-asserting schema module: load a schema with two namespaces, then export it
+# without and with `namespaces`. Works on the branch given by `infrahub_branch`.
+#
+# An SDK that exports through Infrahub refuses a server that is too old for it. Only
+# that exact message ends the test early: every other failure of the export fails it.
+- name: Schema module export
+  gather_facts: false
+  hosts: localhost
+  vars:
+    infrahub_branch: "main"
+    server_too_old: "Failed to export schema: The schema export requires Infrahub 1.13.0 or later."
+    test_schema:
+      - version: "1.0"
+        generics:
+          - namespace: "Exporttest"
+            name: "Equipment"
+            attributes:
+              - name: "name"
+                kind: "Text"
+                unique: true
+        nodes:
+          - namespace: "Exporttest"
+            name: "Rack"
+            inherit_from: ["ExporttestEquipment"]
+            attributes:
+              - name: "height"
+                kind: "Number"
+                optional: true
+            relationships:
+              - name: "room"
+                peer: "ExportotherRoom"
+                kind: "Attribute"
+                cardinality: "one"
+                optional: true
+          - namespace: "Exportother"
+            name: "Room"
+            attributes:
+              - name: "name"
+                kind: "Text"
+                unique: true
+
+  tasks:
+    - name: Load the schema
+      opsmill.infrahub.schema:
+        action: load
+        branch: "{{ infrahub_branch }}"
+        schemas: "{{ test_schema }}"
+        wait_until_converged: true
+
+    - name: Export every namespace
+      opsmill.infrahub.schema:
+        action: export
+        branch: "{{ infrahub_branch }}"
+      register: r_all
+      failed_when:
+        - r_all is failed
+        - r_all.msg | default('') != server_too_old
+
+    - name: Check the content of the export
+      when: r_all.msg != server_too_old
+      block:
+        - name: Assert the export has the loaded nodes and generics of both namespaces
+          ansible.builtin.assert:
+            that:
+              - r_all.changed is false
+              - exported.generics | map(attribute='name') | list == ['Equipment']
+              - exported.nodes | map(attribute='name') | list == ['Rack']
+              - exported.nodes[0].inherit_from == ['ExporttestEquipment']
+              - exported.nodes[0].attributes | map(attribute='name') | list == ['height']
+              - exported.nodes[0].relationships | map(attribute='peer') | list == ['ExportotherRoom']
+              - r_all.schemas.Exportother.nodes | map(attribute='name') | list == ['Room']
+              - r_all.schemas.Exportother.generics is not defined
+            fail_msg: "the export should have the loaded schema, by namespace: {{ r_all }}"
+          vars:
+            exported: "{{ r_all.schemas.Exporttest }}"
+
+        - name: Export one namespace
+          opsmill.infrahub.schema:
+            action: export
+            branch: "{{ infrahub_branch }}"
+            namespaces:
+              - "Exporttest"
+          register: r_one
+
+        - name: Assert the export has only that namespace, with the same content
+          ansible.builtin.assert:
+            that:
+              - r_one.changed is false
+              - r_one.schemas | list == ['Exporttest']
+              - r_one.schemas.Exporttest == r_all.schemas.Exporttest
+            fail_msg: "the export should have only the requested namespace: {{ r_one }}"
