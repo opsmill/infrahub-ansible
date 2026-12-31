@@ -25,6 +25,7 @@ SDK's read timeout rather than as "not up yet".
 from __future__ import annotations
 
 import os
+import re
 import sys
 import tempfile
 import time
@@ -72,6 +73,25 @@ os.environ.setdefault("INFRAHUB_TESTING_API_SERVER_COUNT", "1")
 os.environ.setdefault("INFRAHUB_TESTING_TASK_WORKER_COUNT", "1")
 os.environ.setdefault("INFRAHUB_TESTING_WEB_CONCURRENCY", "2")
 os.environ.setdefault("INFRAHUB_TESTING_PREFECT_UI_ENABLED", "false")
+
+REDIS_BROKER_SINCE = (1, 13)
+
+
+def uses_redis_broker(image_version: str) -> bool:
+    """Whether this version of the Infrahub image uses Redis as message broker by default.
+
+    Development images do, and releases from 1.13. An empty version means the default image
+    of infrahub-testcontainers, which comes with the broker address that this image needs.
+    """
+    if image_version == "develop" or image_version.startswith("dev-"):
+        return True
+    release = re.match(r"(\d+)\.(\d+)", image_version)
+    return release is not None and (int(release[1]), int(release[2])) >= REDIS_BROKER_SINCE
+
+
+# infrahub-testcontainers before 1.13 gives every Infrahub version the address of RabbitMQ.
+if uses_redis_broker(os.environ.get("INFRAHUB_TESTING_IMAGE_VER", "")):
+    os.environ.setdefault("INFRAHUB_TESTING_BROKER_ADDRESS", "cache")
 
 # Generous on purpose. A cold runner brings up a database, a message bus, the API
 # and a task worker before a schema load can converge. The budget this replaces was
