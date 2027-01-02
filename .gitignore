@@ -37,3 +37,8 @@ docs/build/
 # Local spec-kit state: points at the feature the current session is working on.
 # Per-checkout, not shared.
 .specify/feature.json
+.specify/workflows/runs/
+.specify/workflows/.cache/
+.specify/presets/.cache/
+.specify/.workflow-install.lock
+.specify/extensions/.cache/

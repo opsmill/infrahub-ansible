@@ -1,0 +1,39 @@
+{
+  "schema_version": "1.0",
+  "presets": {
+    "critique-opsmill": {
+      "version": "1.5.1",
+      "source": {
+        "kind": "catalog",
+        "catalog": "opsmill"
+      },
+      "manifest_hash": "sha256:909f66af0ab470a1c0431cbb6e9f3eea9f0684486c82fb9e7736f44867c64102",
+      "enabled": true,
+      "priority": 10,
+      "registered_commands": {
+        "claude": [
+          "speckit.critique.run"
+        ]
+      },
+      "registered_skills": {},
+      "installed_at": "2026-12-15T14:13:18.536209+00:00"
+    },
+    "reconcile-opsmill": {
+      "version": "1.5.2",
+      "source": {
+        "kind": "catalog",
+        "catalog": "opsmill"
+      },
+      "manifest_hash": "sha256:eb52fe16396c3c46a38e574cf406e7618a63296e3b7ff9cd0105a6d786694847",
+      "enabled": true,
+      "priority": 10,
+      "registered_commands": {
+        "claude": [
+          "speckit.reconcile.run"
+        ]
+      },
+      "registered_skills": {},
+      "installed_at": "2026-12-15T14:13:18.946405+00:00"
+    }
+  }
+}

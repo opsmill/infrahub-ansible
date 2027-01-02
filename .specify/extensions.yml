@@ -1,8 +1,9 @@
 installed:
 - agent-context
+- checkpoint
 - critique
 - opsmill
-- review
+- reconcile
 settings:
   auto_execute_hooks: true
 hooks:
@@ -142,13 +143,15 @@ hooks:
     prompt: Commit implementation changes?
     description: Auto-commit after implementation
     condition: null
-  - extension: review
-    command: speckit.review.run
+  - extension: reconcile
+    command: speckit.reconcile.run
     enabled: true
     optional: true
-    priority: 10
-    prompt: Run PR review on implemented changes?
-    description: Comprehensive review after implementation
+    priority: 20
+    prompt: Did implementation surface a discovery the team accepts, or a gap the
+      artifacts should record? Re-run with a feature path and a description of what
+      drifted, e.g. specs/001-feature the screen shipped but is unreachable.
+    description: Amend the feature's spec, plan, and tasks from a gap report
     condition: null
   after_checklist:
   - extension: git
@@ -182,4 +185,16 @@ hooks:
     prompt: Produce a session summary in the feature directory?
     description: Flow-level timeline next to spec.md/plan.md, capturing the handoff
       to the issue tracker.
+    condition: null
+  after_converge:
+  - extension: reconcile
+    command: speckit.reconcile.run
+    enabled: true
+    optional: true
+    priority: 20
+    prompt: Did convergence surface a discovery the team accepts that the artifacts
+      do not record yet? Re-run this command with a feature path and a description
+      of what drifted, e.g. specs/001-feature the endpoint shipped but the plan never
+      declared it.
+    description: Amend the feature's spec, plan, and tasks from a gap report
     condition: null
