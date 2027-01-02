@@ -145,10 +145,28 @@ previous_hash:
     description: Previous schema hash before loading.
     returned: action=load
     type: str
-warnings:
-    description: Schema warnings returned during load.
-    returned: action=load
+schema_warnings:
+    description:
+        - Warnings that Infrahub returned for the schemas, an empty list when there are none.
+        - C(message) holds the text and C(type) the type of the warning, for example C(deprecation).
+        - C(kinds) lists what the warning is about. Each entry has the C(kind) and, in C(field), the attribute
+          or relationship, or null when the warning is about the kind itself.
+    returned: action=load (on success, not in check mode)
     type: list
+    elements: dict
+    sample:
+        - type: deprecation
+          kinds:
+              - kind: LocationSite
+                field: null
+          message: default_filter is deprecated
+warnings:
+    description:
+        - Text of each warning that Ansible reports for the task.
+        - Includes the text of each warning in C(schema_warnings), followed by its kinds in brackets.
+    returned: when the task has a warning
+    type: list
+    elements: str
 valid:
     description: Whether the schema passed validation.
     returned: action=check

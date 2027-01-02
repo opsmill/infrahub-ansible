@@ -92,3 +92,9 @@ class TestModulesIntegration(TestInfrahubDockerClient):
     def test_schema_module_check_and_load(self, infrahub_port, node_branch):
         result = self._run_playbook(infrahub_port, "schema_load.yml", {"infrahub_branch": node_branch})
         assert result.returncode == 0, f"playbook failed:\n{result.stdout}\n{result.stderr}"
+
+    def test_schema_module_load_with_warning(self, infrahub_port, client_sync, node_branch):
+        result = self._run_playbook(infrahub_port, "schema_warnings.yml", {"infrahub_branch": node_branch})
+        assert result.returncode == 0, f"playbook failed:\n{result.stdout}\n{result.stderr}"
+        assert "[WARNING]: default_filter is deprecated [TestingGauge]" in result.stderr
+        assert "TestingGauge" in client_sync.schema.all(branch=node_branch, refresh=True)
