@@ -1,5 +1,6 @@
 ---
-# Self-asserting schema module: check (valid, no change) then load (applied).
+# Self-asserting schema module: check (valid, no change) then load (applied),
+# first with an inline schema, then with schema files.
 # Loads onto the branch given by `infrahub_branch`.
 - name: Schema module check + load
   gather_facts: false
@@ -16,6 +17,9 @@
               - name: "name"
                 kind: "Text"
                 unique: true
+    test_schema_files:
+      - "schema_part.yml"
+      - "schema_gadget_extension.yml"
 
   tasks:
     - name: Check the schema (no apply)
@@ -37,6 +41,8 @@
         action: load
         branch: "{{ infrahub_branch }}"
         schemas: "{{ test_schema }}"
+        # The schema files below extend this node, so each API worker must know it.
+        wait_until_converged: true
       register: r_load
 
     - name: Assert load applied the schema (changed)
@@ -46,3 +52,66 @@
           - r_load.msg is defined
           - r_load.hash is defined
         fail_msg: "schema load should have applied a new schema (changed): {{ r_load }}"
+
+    # The files are in files/ next to this playbook. The second file extends the
+    # node loaded above, and refers to a node of the first file.
+    - name: Check the schema files (no apply)
+      opsmill.infrahub.schema:
+        action: check
+        branch: "{{ infrahub_branch }}"
+        schema_files: "{{ test_schema_files }}"
+      register: r_check_files
+
+    - name: Assert check of the schema files is valid and not changed
+      ansible.builtin.assert:
+        that:
+          - r_check_files.valid is true
+          - r_check_files.changed is false
+        fail_msg: "check of the schema files failed: {{ r_check_files }}"
+
+    - name: Load the schema files
+      opsmill.infrahub.schema:
+        action: load
+        branch: "{{ infrahub_branch }}"
+        schema_files: "{{ test_schema_files }}"
+        wait_until_converged: true
+      register: r_load_files
+
+    - name: Assert load applied the schema files (changed)
+      ansible.builtin.assert:
+        that:
+          - r_load_files.changed is true
+        fail_msg: "load of the schema files should have applied a new schema (changed): {{ r_load_files }}"
+
+    - name: Get the extended node from Infrahub
+      ansible.builtin.uri:
+        url: "{{ infrahub_address }}/api/schema/TestingGadget?branch={{ infrahub_branch }}"
+        headers:
+          X-INFRAHUB-KEY: "{{ lookup('ansible.builtin.env', 'INFRAHUB_API_TOKEN') }}"
+      register: r_gadget
+      vars:
+        infrahub_address: "{{ lookup('ansible.builtin.env', 'INFRAHUB_ADDRESS') }}"
+
+    - name: Assert the node keeps its attribute and has those of the extension
+      ansible.builtin.assert:
+        that:
+          - "'name' in gadget_attributes"
+          - "'color' in gadget_attributes"
+          - gadget_parts.peer == 'TestingPart'
+        fail_msg: "the extension is not on the node: {{ r_gadget.json }}"
+      vars:
+        gadget_attributes: "{{ r_gadget.json.attributes | map(attribute='name') }}"
+        gadget_parts: "{{ r_gadget.json.relationships | selectattr('name', 'equalto', 'parts') | first }}"
+
+    - name: Load the schema files again
+      opsmill.infrahub.schema:
+        action: load
+        branch: "{{ infrahub_branch }}"
+        schema_files: "{{ test_schema_files }}"
+      register: r_load_files_again
+
+    - name: Assert the second load applied nothing (not changed)
+      ansible.builtin.assert:
+        that:
+          - r_load_files_again.changed is false
+        fail_msg: "second load of the schema files should change nothing: {{ r_load_files_again }}"

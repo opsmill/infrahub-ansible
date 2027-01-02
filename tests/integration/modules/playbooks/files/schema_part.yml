@@ -1,0 +1,14 @@
+---
+version: "1.0"
+generics:
+  - namespace: "Testing"
+    name: "Component"
+    attributes:
+      - name: "name"
+        kind: "Text"
+        unique: true
+nodes:
+  - namespace: "Testing"
+    name: "Part"
+    inherit_from:
+      - "TestingComponent"
