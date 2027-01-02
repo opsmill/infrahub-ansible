@@ -3,9 +3,13 @@
 
 """Minimal self-contained schema for the module integration tests.
 
-A single ``TestingThing`` kind (unique ``name`` + optional ``description``) is
-enough to exercise the node module's create / update / idempotent / delete and
-check-mode behaviour without pulling in relationships.
+``TestingThing`` (unique ``name`` + optional ``description``) has no
+relationships, to exercise the node module's create / update / idempotent /
+delete and check-mode behaviour on attributes.
+
+``TestingDevice`` has an optional cardinality-one ``site`` and an optional
+cardinality-many ``tags``, to exercise the relationships that the node module
+writes.
 
 ``TestingPort`` inherits from the ``TestingEndpoint`` generic and adds a
 cardinality-one ``site`` that the generic does not have, to exercise an update
@@ -30,6 +34,8 @@ THING = f"{NAMESPACE}Thing"
 ENDPOINT = f"{NAMESPACE}Endpoint"
 PORT = f"{NAMESPACE}Port"
 SITE = f"{NAMESPACE}Site"
+DEVICE = f"{NAMESPACE}Device"
+TAG = f"{NAMESPACE}Tag"
 
 
 def build_schema() -> SchemaRoot:
@@ -68,7 +74,25 @@ def build_schema() -> SchemaRoot:
             Rel(name="site", peer=SITE, kind=RelationshipKind.ATTRIBUTE, cardinality="one", optional=True),
         ],
     )
-    return SchemaRoot(version="1.0", generics=[endpoint], nodes=[thing, site, port])
+    tag = NodeSchema(
+        name="Tag",
+        namespace=NAMESPACE,
+        human_friendly_id=["name__value"],
+        # Infrahub returns the peers in this order, and the node module compares the lists in order.
+        order_by=["name__value"],
+        attributes=[Attr(name="name", kind=AttributeKind.TEXT, unique=True)],
+    )
+    device = NodeSchema(
+        name="Device",
+        namespace=NAMESPACE,
+        human_friendly_id=["name__value"],
+        attributes=[Attr(name="name", kind=AttributeKind.TEXT, unique=True)],
+        relationships=[
+            Rel(name="site", peer=SITE, kind=RelationshipKind.ATTRIBUTE, cardinality="one", optional=True),
+            Rel(name="tags", peer=TAG, kind=RelationshipKind.ATTRIBUTE, cardinality="many", optional=True),
+        ],
+    )
+    return SchemaRoot(version="1.0", generics=[endpoint], nodes=[thing, site, port, tag, device])
 
 
 def load_schema(

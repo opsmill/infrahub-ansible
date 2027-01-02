@@ -56,6 +56,10 @@ conflicts = [
     [{ group = "dev" }, { group = "integration" }],
 ]
 
+[tool.uv.sources]
+# Temporary: before merging, replace this branch with a range of infrahub-sdk releases that support Infrahub 1.13.
+infrahub-sdk = { git = "https://github.com/opsmill/infrahub-sdk-python", branch = "infrahub-develop" }
+
 [tool.pytest.ini_options]
 # Disable infrahub-testcontainers' performance-test plugin: its startup hook calls
 # psutil.cpu_freq(), which raises on macOS and aborts collection. Harmless when the

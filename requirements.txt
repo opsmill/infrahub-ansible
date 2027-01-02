@@ -1,1 +1,2 @@
-infrahub-sdk>=1.22.0,<2.0
+# Temporary: before merging, replace this branch with a range of infrahub-sdk releases that support Infrahub 1.13.
+infrahub-sdk @ git+https://github.com/opsmill/infrahub-sdk-python@infrahub-develop

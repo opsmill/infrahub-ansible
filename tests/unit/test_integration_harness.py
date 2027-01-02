@@ -1,7 +1,7 @@
 # Copyright (c) 2026 Opsmill
 # GNU General Public License v3.0+ (see COPYING or https://www.gnu.org/licenses/gpl-3.0.txt)
 
-"""Unit cover for the integration harness's collection staging.
+"""Unit cover for the integration harness's collection staging and broker address.
 
 The staging branch only runs where no ancestor directory provides the
 ``ansible_collections`` layout -- which is every CI checkout and no developer
@@ -12,6 +12,8 @@ in the nightly that needs docker.
 
 from __future__ import annotations
 
+import importlib.util
+import os
 import shutil
 import sys
 from pathlib import Path
@@ -112,3 +114,36 @@ def test_collection_root_stages_when_nothing_provides_the_layout(tmp_path: Path)
     # Staged, and pointing back at the real checkout rather than the fake one.
     assert (root / "ansible_collections" / "opsmill" / "infrahub").is_symlink()
     assert (root / "ansible_collections" / "opsmill" / "infrahub" / "plugins").is_dir()
+
+
+@pytest.mark.parametrize(
+    ("environment", "expected"),
+    [
+        pytest.param({}, None, id="unset"),
+        pytest.param({"INFRAHUB_TESTING_IMAGE_VER": ""}, None, id="empty"),
+        pytest.param({"INFRAHUB_TESTING_IMAGE_VER": "1.11.11"}, None, id="1.11.11"),
+        pytest.param({"INFRAHUB_TESTING_IMAGE_VER": "1.12"}, None, id="1.12"),
+        pytest.param({"INFRAHUB_TESTING_IMAGE_VER": "1.12.7"}, None, id="1.12.7"),
+        pytest.param({"INFRAHUB_TESTING_IMAGE_VER": "stable"}, None, id="stable"),
+        pytest.param({"INFRAHUB_TESTING_IMAGE_VER": "1.13"}, "cache", id="1.13"),
+        pytest.param({"INFRAHUB_TESTING_IMAGE_VER": "1.13.0b1"}, "cache", id="1.13.0b1"),
+        pytest.param({"INFRAHUB_TESTING_IMAGE_VER": "2.0.0"}, "cache", id="2.0.0"),
+        pytest.param({"INFRAHUB_TESTING_IMAGE_VER": "develop"}, "cache", id="develop"),
+        pytest.param({"INFRAHUB_TESTING_IMAGE_VER": "dev-20261231-9141231"}, "cache", id="dev"),
+        pytest.param(
+            {"INFRAHUB_TESTING_IMAGE_VER": "develop", "INFRAHUB_TESTING_BROKER_ADDRESS": "broker"},
+            "broker",
+            id="explicit-address-wins",
+        ),
+    ],
+)
+def test_broker_address_follows_the_infrahub_version(
+    monkeypatch: pytest.MonkeyPatch, environment: dict[str, str], expected: str | None
+):
+    """The harness sets the address when it is imported, so the test runs the module again."""
+    spec = importlib.util.spec_from_file_location("_harness_under_test", _harness.__file__)
+    with monkeypatch.context() as patch:
+        patch.setattr(os, "environ", environment)
+        spec.loader.exec_module(importlib.util.module_from_spec(spec))
+
+    assert environment.get("INFRAHUB_TESTING_BROKER_ADDRESS") == expected

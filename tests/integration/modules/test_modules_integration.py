@@ -24,7 +24,7 @@ pytest.importorskip("infrahub_testcontainers")
 from infrahub_sdk.testing.docker import TestInfrahubDockerClient
 from infrahub_testcontainers.container import PROJECT_ENV_VARIABLES
 
-from .schema import PORT, SITE, THING, load_schema
+from .schema import DEVICE, PORT, SITE, TAG, THING, load_schema
 
 pytestmark = pytest.mark.integration
 
@@ -81,6 +81,15 @@ class TestModulesIntegration(TestInfrahubDockerClient):
         assert port.description.value == "second"
         # The site is not in the data of the update, so the port must still have it.
         assert port.site.id == site.id
+
+    def test_node_relationships(self, infrahub_port, client_sync, node_branch):
+        result = self._run_playbook(infrahub_port, "node_relationships.yml", {"infrahub_branch": node_branch})
+        assert result.returncode == 0, f"playbook failed:\n{result.stdout}\n{result.stderr}"
+        # Playbook ends by removing the site — confirm the device has its tags and no site.
+        device = client_sync.get(kind=DEVICE, name__value="device-1", branch=node_branch)
+        tags = client_sync.all(kind=TAG, branch=node_branch)
+        assert device.site.id is None
+        assert sorted(device.tags.peer_ids) == sorted(tag.id for tag in tags)
 
     def test_branch_module_lifecycle(self, infrahub_port, client_sync):
         mod_branch = "ansible-module-managed-branch"
